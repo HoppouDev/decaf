@@ -948,6 +948,8 @@ name = "decaf_gallery"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "catppuccin",
+ "decaf_palette",
  "decaf_ui",
  "slint",
  "slint-build",

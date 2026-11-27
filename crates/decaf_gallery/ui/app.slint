@@ -1,73 +1,90 @@
-import {
-    Button,
-    ButtonSize,
-    ButtonVariant,
-} from "@decaf/components/button.slint";
+import { Button } from "@decaf/components/button.slint";
 import { Catppuccin } from "@decaf/palette.slint";
 import { VerticalBox, HorizontalBox, ScrollView } from "std-widgets.slint";
 
-component Palette inherits VerticalBox {
-    in property <[color]> colors;
-    in property <string> name;
+export struct PaletteRamp {
+    name: string,
+    texture: image,
+}
 
-    spacing: 4px;
+export struct PaletteFlavor {
+    name: string,
+    ramps: [PaletteRamp],
+}
+
+component FlavorPalette inherits VerticalLayout {
+    in property <PaletteFlavor> palette;
+
+    spacing: 8px;
+    alignment: start;
 
     Text {
-        text: root.name;
-        font-size: 16px;
-        color: Catppuccin.mocha-950;
+        text: root.palette.name;
+        font-size: 20px;
+        color: Catppuccin.mocha-50;
+        height: 32px;
     }
 
-    HorizontalBox {
-        spacing: 0px;
+    for ramp in root.palette.ramps: HorizontalLayout {
+        height: 24px;
+        spacing: 8px;
 
-        for c in root.colors: Rectangle {
-            width: 18px;
-            height: 18px;
-            border-radius: 3px;
-            border-width: 1px;
-            border-color: Catppuccin.mocha-950.transparentize(0.8);
-            background: c;
+        Text {
+            text: ramp.name;
+            font-size: 12px;
+            color: Catppuccin.mocha-100;
+            width: 72px;
+        }
+
+        Image {
+            source: ramp.texture;
+            min-width: 164px;
+            horizontal-stretch: 1;
+            image-fit: fill;
+            image-rendering: smooth;
         }
     }
 }
 
 export component MainWindow inherits Window {
+    in property <[PaletteFlavor]> palettes;
+
     title: "Decaf Gallery";
-    width: 800px;
-    height: 600px;
-    background: Catppuccin.mocha-100;
+    preferred-width: 1360px;
+    preferred-height: 640px;
+    min-width: 1100px;
+    min-height: 520px;
+    background: Catppuccin.mocha-850;
 
-    ScrollView {
-        VerticalBox {
-            alignment: start;
+    VerticalBox {
+        spacing: 16px;
 
-            HorizontalLayout {
-                spacing: 8px;
+        HorizontalBox {
+            Text {
+                text: "Decaf Gallery";
+                font-size: 22px;
+                color: Catppuccin.mocha-50;
+            }
 
-                Button {
-                    text: "Default";
+            Rectangle { horizontal-stretch: 1; }
+
+            Button {
+                text: "Default";
+                width: 96px;
+                height: 32px;
+            }
+        }
+
+        ScrollView {
+            content-width: self.visible-width;
+
+            HorizontalBox {
+                spacing: 24px;
+
+                for flavor in root.palettes: FlavorPalette {
+                    palette: flavor;
+                    horizontal-stretch: 1;
                 }
-            }
-
-            Palette {
-                name: "Latte";
-                colors: Catppuccin.latte;
-            }
-
-            Palette {
-                name: "Frappe";
-                colors: Catppuccin.frappe;
-            }
-
-            Palette {
-                name: "Macchiato";
-                colors: Catppuccin.macchiato;
-            }
-
-            Palette {
-                name: "Mocha";
-                colors: Catppuccin.mocha;
             }
         }
     }

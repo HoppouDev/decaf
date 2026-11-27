@@ -960,7 +960,6 @@ dependencies = [
  "catppuccin",
  "palette",
  "slint",
- "slint-build",
 ]
 
 [[package]]

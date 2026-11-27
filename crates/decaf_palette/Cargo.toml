@@ -8,7 +8,6 @@ categories.workspace = true
 [dependencies]
 catppuccin.workspace = true
 palette.workspace = true
-slint.workspace = true
 
-[build-dependencies]
-slint-build.workspace = true
+[dev-dependencies]
+slint.workspace = true

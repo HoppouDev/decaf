@@ -1,0 +1,226 @@
+export global Catppuccin {
+    // Generic generator function using linear interpolation (lerp)
+    // The scale spans indices 0 to 38, one per 25-step shade from 25 to 975
+    pure function generate-shade(i: float, start-l: float, end-l: float, start-c: float, end-c: float, hue: float) -> color {
+        oklch(
+            start-l + (i / 38.0) * (end-l - start-l),
+            start-c + (i / 38.0) * (end-c - start-c),
+            hue)
+    }
+
+    // --- LATTE (Light Theme) ---
+    // Lightest at 25, darkest at 975, subtle chroma that deepens toward the dark end
+    pure function latte-shade(i: float) -> color {
+        generate-shade(i, 0.98, 0.35, 0.010, 0.050, 284)
+    }
+
+    out property <color> latte-25: latte-shade(0);
+    out property <color> latte-50: latte-shade(1);
+    out property <color> latte-75: latte-shade(2);
+    out property <color> latte-100: latte-shade(3);
+    out property <color> latte-125: latte-shade(4);
+    out property <color> latte-150: latte-shade(5);
+    out property <color> latte-175: latte-shade(6);
+    out property <color> latte-200: latte-shade(7);
+    out property <color> latte-225: latte-shade(8);
+    out property <color> latte-250: latte-shade(9);
+    out property <color> latte-275: latte-shade(10);
+    out property <color> latte-300: latte-shade(11);
+    out property <color> latte-325: latte-shade(12);
+    out property <color> latte-350: latte-shade(13);
+    out property <color> latte-375: latte-shade(14);
+    out property <color> latte-400: latte-shade(15);
+    out property <color> latte-425: latte-shade(16);
+    out property <color> latte-450: latte-shade(17);
+    out property <color> latte-475: latte-shade(18);
+    out property <color> latte-500: latte-shade(19);
+    out property <color> latte-525: latte-shade(20);
+    out property <color> latte-550: latte-shade(21);
+    out property <color> latte-575: latte-shade(22);
+    out property <color> latte-600: latte-shade(23);
+    out property <color> latte-625: latte-shade(24);
+    out property <color> latte-650: latte-shade(25);
+    out property <color> latte-675: latte-shade(26);
+    out property <color> latte-700: latte-shade(27);
+    out property <color> latte-725: latte-shade(28);
+    out property <color> latte-750: latte-shade(29);
+    out property <color> latte-775: latte-shade(30);
+    out property <color> latte-800: latte-shade(31);
+    out property <color> latte-825: latte-shade(32);
+    out property <color> latte-850: latte-shade(33);
+    out property <color> latte-875: latte-shade(34);
+    out property <color> latte-900: latte-shade(35);
+    out property <color> latte-925: latte-shade(36);
+    out property <color> latte-950: latte-shade(37);
+    out property <color> latte-975: latte-shade(38);
+
+    out property <[color]> latte: [
+        latte-25, latte-50, latte-75, latte-100, latte-125, latte-150, latte-175, latte-200,
+        latte-225, latte-250, latte-275, latte-300, latte-325, latte-350, latte-375, latte-400,
+        latte-425, latte-450, latte-475, latte-500, latte-525, latte-550, latte-575, latte-600,
+        latte-625, latte-650, latte-675, latte-700, latte-725, latte-750, latte-775, latte-800,
+        latte-825, latte-850, latte-875, latte-900, latte-925, latte-950, latte-975,
+    ];
+
+    // --- FRAPPÉ (Mid-tone / Muted Dark) ---
+    // Reversed to Tailwind ordering: lightest at 25, darkest at 975
+    pure function frappe-shade(i: float) -> color {
+        generate-shade(i, 0.90, 0.20, 0.075, 0.020, 284)
+    }
+
+    out property <color> frappe-25: frappe-shade(0);
+    out property <color> frappe-50: frappe-shade(1);
+    out property <color> frappe-75: frappe-shade(2);
+    out property <color> frappe-100: frappe-shade(3);
+    out property <color> frappe-125: frappe-shade(4);
+    out property <color> frappe-150: frappe-shade(5);
+    out property <color> frappe-175: frappe-shade(6);
+    out property <color> frappe-200: frappe-shade(7);
+    out property <color> frappe-225: frappe-shade(8);
+    out property <color> frappe-250: frappe-shade(9);
+    out property <color> frappe-275: frappe-shade(10);
+    out property <color> frappe-300: frappe-shade(11);
+    out property <color> frappe-325: frappe-shade(12);
+    out property <color> frappe-350: frappe-shade(13);
+    out property <color> frappe-375: frappe-shade(14);
+    out property <color> frappe-400: frappe-shade(15);
+    out property <color> frappe-425: frappe-shade(16);
+    out property <color> frappe-450: frappe-shade(17);
+    out property <color> frappe-475: frappe-shade(18);
+    out property <color> frappe-500: frappe-shade(19);
+    out property <color> frappe-525: frappe-shade(20);
+    out property <color> frappe-550: frappe-shade(21);
+    out property <color> frappe-575: frappe-shade(22);
+    out property <color> frappe-600: frappe-shade(23);
+    out property <color> frappe-625: frappe-shade(24);
+    out property <color> frappe-650: frappe-shade(25);
+    out property <color> frappe-675: frappe-shade(26);
+    out property <color> frappe-700: frappe-shade(27);
+    out property <color> frappe-725: frappe-shade(28);
+    out property <color> frappe-750: frappe-shade(29);
+    out property <color> frappe-775: frappe-shade(30);
+    out property <color> frappe-800: frappe-shade(31);
+    out property <color> frappe-825: frappe-shade(32);
+    out property <color> frappe-850: frappe-shade(33);
+    out property <color> frappe-875: frappe-shade(34);
+    out property <color> frappe-900: frappe-shade(35);
+    out property <color> frappe-925: frappe-shade(36);
+    out property <color> frappe-950: frappe-shade(37);
+    out property <color> frappe-975: frappe-shade(38);
+
+    out property <[color]> frappe: [
+        frappe-25, frappe-50, frappe-75, frappe-100, frappe-125, frappe-150, frappe-175, frappe-200,
+        frappe-225, frappe-250, frappe-275, frappe-300, frappe-325, frappe-350, frappe-375, frappe-400,
+        frappe-425, frappe-450, frappe-475, frappe-500, frappe-525, frappe-550, frappe-575, frappe-600,
+        frappe-625, frappe-650, frappe-675, frappe-700, frappe-725, frappe-750, frappe-775, frappe-800,
+        frappe-825, frappe-850, frappe-875, frappe-900, frappe-925, frappe-950, frappe-975,
+    ];
+
+    // --- MACCHIATO (Vibrant Dark) ---
+    // Reversed to Tailwind ordering: lightest at 25, darkest at 975
+    pure function macchiato-shade(i: float) -> color {
+        generate-shade(i, 0.95, 0.12, 0.095, 0.015, 284)
+    }
+
+    out property <color> macchiato-25: macchiato-shade(0);
+    out property <color> macchiato-50: macchiato-shade(1);
+    out property <color> macchiato-75: macchiato-shade(2);
+    out property <color> macchiato-100: macchiato-shade(3);
+    out property <color> macchiato-125: macchiato-shade(4);
+    out property <color> macchiato-150: macchiato-shade(5);
+    out property <color> macchiato-175: macchiato-shade(6);
+    out property <color> macchiato-200: macchiato-shade(7);
+    out property <color> macchiato-225: macchiato-shade(8);
+    out property <color> macchiato-250: macchiato-shade(9);
+    out property <color> macchiato-275: macchiato-shade(10);
+    out property <color> macchiato-300: macchiato-shade(11);
+    out property <color> macchiato-325: macchiato-shade(12);
+    out property <color> macchiato-350: macchiato-shade(13);
+    out property <color> macchiato-375: macchiato-shade(14);
+    out property <color> macchiato-400: macchiato-shade(15);
+    out property <color> macchiato-425: macchiato-shade(16);
+    out property <color> macchiato-450: macchiato-shade(17);
+    out property <color> macchiato-475: macchiato-shade(18);
+    out property <color> macchiato-500: macchiato-shade(19);
+    out property <color> macchiato-525: macchiato-shade(20);
+    out property <color> macchiato-550: macchiato-shade(21);
+    out property <color> macchiato-575: macchiato-shade(22);
+    out property <color> macchiato-600: macchiato-shade(23);
+    out property <color> macchiato-625: macchiato-shade(24);
+    out property <color> macchiato-650: macchiato-shade(25);
+    out property <color> macchiato-675: macchiato-shade(26);
+    out property <color> macchiato-700: macchiato-shade(27);
+    out property <color> macchiato-725: macchiato-shade(28);
+    out property <color> macchiato-750: macchiato-shade(29);
+    out property <color> macchiato-775: macchiato-shade(30);
+    out property <color> macchiato-800: macchiato-shade(31);
+    out property <color> macchiato-825: macchiato-shade(32);
+    out property <color> macchiato-850: macchiato-shade(33);
+    out property <color> macchiato-875: macchiato-shade(34);
+    out property <color> macchiato-900: macchiato-shade(35);
+    out property <color> macchiato-925: macchiato-shade(36);
+    out property <color> macchiato-950: macchiato-shade(37);
+    out property <color> macchiato-975: macchiato-shade(38);
+
+    out property <[color]> macchiato: [
+        macchiato-25, macchiato-50, macchiato-75, macchiato-100, macchiato-125, macchiato-150, macchiato-175, macchiato-200,
+        macchiato-225, macchiato-250, macchiato-275, macchiato-300, macchiato-325, macchiato-350, macchiato-375, macchiato-400,
+        macchiato-425, macchiato-450, macchiato-475, macchiato-500, macchiato-525, macchiato-550, macchiato-575, macchiato-600,
+        macchiato-625, macchiato-650, macchiato-675, macchiato-700, macchiato-725, macchiato-750, macchiato-775, macchiato-800,
+        macchiato-825, macchiato-850, macchiato-875, macchiato-900, macchiato-925, macchiato-950, macchiato-975,
+    ];
+
+    // --- MOCHA (Deepest Dark & Highest Chroma) ---
+    // Reversed to Tailwind ordering: lightest at 25, darkest at 975
+    pure function mocha-shade(i: float) -> color {
+        generate-shade(i, 0.97, 0.08, 0.110, 0.020, 284)
+    }
+
+    out property <color> mocha-25: mocha-shade(0);
+    out property <color> mocha-50: mocha-shade(1);
+    out property <color> mocha-75: mocha-shade(2);
+    out property <color> mocha-100: mocha-shade(3);
+    out property <color> mocha-125: mocha-shade(4);
+    out property <color> mocha-150: mocha-shade(5);
+    out property <color> mocha-175: mocha-shade(6);
+    out property <color> mocha-200: mocha-shade(7);
+    out property <color> mocha-225: mocha-shade(8);
+    out property <color> mocha-250: mocha-shade(9);
+    out property <color> mocha-275: mocha-shade(10);
+    out property <color> mocha-300: mocha-shade(11);
+    out property <color> mocha-325: mocha-shade(12);
+    out property <color> mocha-350: mocha-shade(13);
+    out property <color> mocha-375: mocha-shade(14);
+    out property <color> mocha-400: mocha-shade(15);
+    out property <color> mocha-425: mocha-shade(16);
+    out property <color> mocha-450: mocha-shade(17);
+    out property <color> mocha-475: mocha-shade(18);
+    out property <color> mocha-500: mocha-shade(19);
+    out property <color> mocha-525: mocha-shade(20);
+    out property <color> mocha-550: mocha-shade(21);
+    out property <color> mocha-575: mocha-shade(22);
+    out property <color> mocha-600: mocha-shade(23);
+    out property <color> mocha-625: mocha-shade(24);
+    out property <color> mocha-650: mocha-shade(25);
+    out property <color> mocha-675: mocha-shade(26);
+    out property <color> mocha-700: mocha-shade(27);
+    out property <color> mocha-725: mocha-shade(28);
+    out property <color> mocha-750: mocha-shade(29);
+    out property <color> mocha-775: mocha-shade(30);
+    out property <color> mocha-800: mocha-shade(31);
+    out property <color> mocha-825: mocha-shade(32);
+    out property <color> mocha-850: mocha-shade(33);
+    out property <color> mocha-875: mocha-shade(34);
+    out property <color> mocha-900: mocha-shade(35);
+    out property <color> mocha-925: mocha-shade(36);
+    out property <color> mocha-950: mocha-shade(37);
+    out property <color> mocha-975: mocha-shade(38);
+
+    out property <[color]> mocha: [
+        mocha-25, mocha-50, mocha-75, mocha-100, mocha-125, mocha-150, mocha-175, mocha-200,
+        mocha-225, mocha-250, mocha-275, mocha-300, mocha-325, mocha-350, mocha-375, mocha-400,
+        mocha-425, mocha-450, mocha-475, mocha-500, mocha-525, mocha-550, mocha-575, mocha-600,
+        mocha-625, mocha-650, mocha-675, mocha-700, mocha-725, mocha-750, mocha-775, mocha-800,
+        mocha-825, mocha-850, mocha-875, mocha-900, mocha-925, mocha-950, mocha-975,
+    ];
+}

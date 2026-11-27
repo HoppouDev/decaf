@@ -1,0 +1,74 @@
+import {
+    Button,
+    ButtonSize,
+    ButtonVariant,
+} from "@decaf/components/button.slint";
+import { Catppuccin } from "@decaf/palette.slint";
+import { VerticalBox, HorizontalBox, ScrollView } from "std-widgets.slint";
+
+component Palette inherits VerticalBox {
+    in property <[color]> colors;
+    in property <string> name;
+
+    spacing: 4px;
+
+    Text {
+        text: root.name;
+        font-size: 16px;
+        color: Catppuccin.mocha-950;
+    }
+
+    HorizontalBox {
+        spacing: 0px;
+
+        for c in root.colors: Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: Catppuccin.mocha-950.transparentize(0.8);
+            background: c;
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Decaf Gallery";
+    width: 800px;
+    height: 600px;
+    background: Catppuccin.mocha-100;
+
+    ScrollView {
+        VerticalBox {
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                Button {
+                    text: "Default";
+                }
+            }
+
+            Palette {
+                name: "Latte";
+                colors: Catppuccin.latte;
+            }
+
+            Palette {
+                name: "Frappe";
+                colors: Catppuccin.frappe;
+            }
+
+            Palette {
+                name: "Macchiato";
+                colors: Catppuccin.macchiato;
+            }
+
+            Palette {
+                name: "Mocha";
+                colors: Catppuccin.mocha;
+            }
+        }
+    }
+}

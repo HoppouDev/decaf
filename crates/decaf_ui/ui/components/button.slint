@@ -1,0 +1,29 @@
+import { Catppuccin } from "../palette.slint";
+
+export enum ButtonVariant { default, outline, ghost, destructive, secondary, link }
+
+export enum ButtonSize { default, xs, sm, lg, icon, icon-xs, icon-sm, icon-lg }
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    callback clicked;
+
+    property <bool> hovered: touch.has-hover;
+    property <bool> pressed: touch.pressed;
+
+    background: Catppuccin.mocha-200;
+
+    HorizontalLayout {
+        Text {
+            text: root.text;
+            color: Catppuccin.mocha-950;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

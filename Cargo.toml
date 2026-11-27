@@ -1,6 +1,6 @@
 [workspace]
-members = ["crates/*", "examples/*"]
 resolver = "3"
+members = ["crates/decaf_*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,5 +11,7 @@ categories = ["gui"]
 [workspace.dependencies]
 anyhow = "1.0.104"
 catppuccin = "2.8.0"
+decaf_ui = { path = "crates/decaf_ui" }
+palette = "0.7.7"
 slint = "1.18.1"
 slint-build = "1.18.1"

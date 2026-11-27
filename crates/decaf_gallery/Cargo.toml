@@ -1,13 +1,13 @@
 [package]
-name = "decaf"
+name = "decaf_gallery"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 categories.workspace = true
-links = "decaf"
 
 [dependencies]
-catppuccin.workspace = true
+anyhow.workspace = true
+decaf_ui.workspace = true
 slint.workspace = true
 
 [build-dependencies]

@@ -43,7 +43,7 @@ export component ProgressBar inherits Rectangle {
             width: root.snap-pixel(parent.width * clamp(root.value, 0, 1));
             height: parent.height;
             border-radius: self.height / 2;
-            background: Theme.accent.with-alpha(0.30);
+            background: Theme.accent;
         }
 
         // Keep the sweep below the label so its background stays constant.
@@ -51,7 +51,7 @@ export component ProgressBar inherits Rectangle {
             x: -root.band + (parent.width + root.band) * root.phase;
             width: root.band;
             height: parent.height;
-            background: @linear-gradient(90deg, Theme.accent.with-alpha(0) 0%, Theme.accent.with-alpha(0.35) 50%, Theme.accent.with-alpha(0) 100%);
+            background: @linear-gradient(90deg, Theme.accent.with-alpha(0) 0%, Theme.accent.with-alpha(0.72) 50%, Theme.accent.with-alpha(0) 100%);
         }
     }
 

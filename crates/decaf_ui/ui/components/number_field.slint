@@ -201,7 +201,8 @@ export component NumberField inherits Rectangle {
         width: parent.width - 2 * Theme.control-padding;
         height: parent.height;
         color: Theme.text;
-        selection-background-color: Theme.accent.with-alpha(0.5);
+        selection-background-color: Theme.accent;
+        selection-foreground-color: Theme.on-solid;
         font-family: Theme.mono-font-family;
         font-size: Theme.mono-font-size;
         horizontal-alignment: center;

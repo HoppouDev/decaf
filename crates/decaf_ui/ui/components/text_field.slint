@@ -12,6 +12,8 @@ export component TextField inherits Rectangle {
     in property <bool> clearable;
     in property <bool> enabled: true;
     in property <string> hint;
+    // Monospaced, for paths, code and other text whose characters should line up.
+    in property <bool> mono;
     in-out property <string> text;
     // The text changed while typing.
     callback edited(string);
@@ -32,6 +34,9 @@ export component TextField inherits Rectangle {
     }
 
     horizontal-stretch: 1;
+    // A set width rather than the text's, which would widen the field, and the
+    // window's layout with it, while typing. It still stretches to fill a row.
+    preferred-width: Theme.scaled(160px);
     height: Theme.row-height;
     PixelFrame {
         // Darker while typing, like a number field being typed in.
@@ -70,28 +75,45 @@ export component TextField inherits Rectangle {
             }
         }
 
+        // Takes the room left over, whatever the text's length; longer text
+        // scrolls inside it.
         Rectangle {
             horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
+            clip: true;
             if root.text == "": Text {
                 width: parent.width;
                 text: root.placeholder;
                 color: Theme.overlay0;
                 // In the face of the text that replaces it, so nothing jumps
                 // when typing starts.
-                font-family: Theme.mono-font-family;
-                font-size: Theme.mono-font-size;
+                font-family: root.mono ? Theme.mono-font-family : Theme.font-family;
+                font-size: root.mono ? Theme.mono-font-size : Theme.font-size;
                 vertical-alignment: center;
                 overflow: elide;
             }
+            // Scrolls to keep the cursor in view, as Slint's LineEdit does:
+            // TextInput draws past its box rather than scrolling on its own.
             input := TextInput {
-                width: parent.width;
+                property <length> scroll-x;
+                x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.scroll-x));
+                width: max(parent.width - self.text-cursor-width, self.preferred-width);
                 height: parent.height;
+                cursor-position-changed(cursor) => {
+                    if (cursor.x + self.scroll-x < 0px) {
+                        self.scroll-x = -cursor.x;
+                    } else if (cursor.x + self.scroll-x > parent.width - self.text-cursor-width) {
+                        self.scroll-x = parent.width - cursor.x - self.text-cursor-width;
+                    }
+                }
                 text <=> root.text;
                 enabled: root.enabled;
                 color: root.enabled ? Theme.text : Theme.overlay0;
-                selection-background-color: Theme.accent.with-alpha(0.5);
-                font-family: Theme.mono-font-family;
-                font-size: Theme.mono-font-size;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.on-solid;
+                font-family: root.mono ? Theme.mono-font-family : Theme.font-family;
+                font-size: root.mono ? Theme.mono-font-size : Theme.font-size;
                 vertical-alignment: center;
                 edited => {
                     root.edited(self.text);

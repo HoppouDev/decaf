@@ -95,7 +95,7 @@ export component Fader inherits Rectangle {
         width: parent.width - 2 * self.x;
         height: 1phx;
         radius: 0px;
-        fill: Theme.dark ? Theme.base-outline : Theme.surface1;
+        fill: Theme.dark ? Theme.base-outline : Theme.surface1-outline;
     }
 
     track := Rectangle {
@@ -105,8 +105,8 @@ export component Fader inherits Rectangle {
         height: root.snap-y(root.thumb-height / 2 + root.travel) - self.y;
         border-radius: self.width / 2;
         // Light crust is paler than the ticks, so a light track takes a shade darker than them.
-        background: Theme.dark ? Theme.crust : Theme.overlay1;
-        border-color: Theme.dark ? Theme.raised-outline : Theme.overlay0-outline;
+        background: Theme.dark ? Theme.crust : Theme.surface1;
+        border-color: Theme.dark ? Theme.raised-outline : Theme.surface1-outline;
         border-width: max(1phx, round(Theme.outline-width / 1phx) * 1phx);
     }
 

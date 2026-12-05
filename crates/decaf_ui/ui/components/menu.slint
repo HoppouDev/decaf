@@ -8,7 +8,7 @@ import { Theme } from "../theme.slint";
 export component MenuFrame inherits Rectangle {
     border-radius: Theme.radius;
     drop-shadow-blur: 8px;
-    drop-shadow-color: #00000080;
+    drop-shadow-color: Theme.dark ? #00000080 : #00000020;
 
     PixelFrame {
         fill: Theme.mantle;
@@ -43,11 +43,13 @@ export component MenuItem inherits Rectangle {
         : root.current ? Theme.accent : Theme.text;
 
     height: Theme.row-height;
+
     PixelFrame {
         radius: Theme.small-radius;
-        fill: root.hovered ? Theme.tinted-control(Theme.accent, true, touch.pressed)
+        fill: root.hovered ? Theme.header-fill(true, touch.pressed)
             : root.current ? Theme.accent.with-alpha(0.16) : transparent;
-        outline: focus.has-focus ? Theme.accent : transparent;
+        outline: focus.has-focus ? Theme.accent
+            : root.hovered ? (touch.pressed ? Theme.surface1-outline : Theme.surface0-outline) : transparent;
     }
 
     HorizontalLayout {
@@ -56,6 +58,7 @@ export component MenuItem inherits Rectangle {
         spacing: Theme.list-gap;
         if root.has-icon: VerticalLayout {
             alignment: center;
+
             ThemeIcon {
                 icon: root.icon;
                 size: Theme.icon-size;
@@ -98,6 +101,7 @@ export component MenuItem inherits Rectangle {
 
         if root.submenu: VerticalLayout {
             alignment: center;
+
             ThemeIcon {
                 icon: IconSet.ChevronRight;
                 size: Theme.chevron-size;
@@ -142,16 +146,19 @@ export component MenuToggle inherits Rectangle {
 
     PixelFrame {
         radius: Theme.small-radius;
-        fill: root.highlighted ? Theme.tinted-control(Theme.accent, true, touch.pressed) : transparent;
-        outline: toggle-focus.has-focus ? Theme.accent : transparent;
+        fill: root.highlighted ? Theme.header-fill(true, touch.pressed) : transparent;
+        outline: toggle-focus.has-focus ? Theme.accent
+            : root.highlighted ? (touch.pressed ? Theme.surface1-outline : Theme.surface0-outline) : transparent;
     }
 
     HorizontalLayout {
         padding-left: Theme.list-padding;
         padding-right: Theme.list-padding;
         spacing: Theme.list-gap;
+
         VerticalLayout {
             alignment: center;
+
             PixelFrame {
                 width: Theme.icon-size;
                 height: 4px;
@@ -192,6 +199,7 @@ export component MenuToggle inherits Rectangle {
 // A line between groups of menu entries.
 export component MenuSeparator inherits Rectangle {
     height: 2 * Theme.list-spacing;
+
     PixelFrame {
         height: max(1phx, round(Theme.outline-width / 1phx) * 1phx);
         radius: 0px;

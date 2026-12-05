@@ -22,7 +22,7 @@ export component DockTab inherits Rectangle {
     height: Theme.header-control-height;
     width: label.preferred-width + 2 * Theme.control-padding;
     border-radius: Theme.small-radius;
-    background: root.tile.active ? Theme.surface0 : touch.has-hover ? Theme.mantle : transparent;
+    background: root.tile.active ? Theme.surface0 : Theme.header-fill(touch.has-hover, touch.pressed);
 
     label := Text {
         text: root.tile.title;

@@ -58,11 +58,17 @@ export component DockPanel inherits Rectangle {
         clip-content: true;
 
         VerticalLayout {
-            // The group's tab strip: this panel's tab and its group's others,
-            // in a bar like the window's title bar.
+            // The group's tab strip: this panel's tab and its group's others.
             if !Dock.panel-window: Rectangle {
                 height: Theme.title-bar-height;
-                background: Theme.crust;
+                background: Theme.mantle;
+
+                // The line between the tabs and the body.
+                Rectangle {
+                    y: parent.height - self.height;
+                    height: Theme.outline-width;
+                    background: Theme.mantle-outline;
+                }
 
                 HorizontalLayout {
                     padding-left: Theme.group-padding;

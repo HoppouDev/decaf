@@ -1,2 +1,6 @@
 [alias]
 gallery-dev = ["run", "-p", "decaf_gallery", "--features", "slint/live-preview", "--config", "env.SLINT_LIVE_PREVIEW='1'"]
+# Slint's MCP server, for agents to inspect and drive the running gallery at
+# http://127.0.0.1:8765/mcp (see .mcp.json). Built into its own target folder
+# so switching between this and a normal build doesn't rebuild Slint.
+gallery-mcp = ["run", "-p", "decaf_gallery", "--features", "slint/mcp", "--config", "build.target-dir='target/mcp'", "--config", "env.SLINT_EMIT_DEBUG_INFO='1'", "--config", "env.SLINT_MCP_PORT='8765'"]

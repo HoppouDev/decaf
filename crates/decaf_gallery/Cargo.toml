@@ -10,7 +10,7 @@ anyhow.workspace = true
 catppuccin.workspace = true
 decaf_palette.workspace = true
 decaf_ui.workspace = true
-slint = { workspace = true, features = ["renderer-femtovg-wgpu", "unstable-wgpu-30"] }
+slint = { workspace = true, features = ["renderer-skia", "unstable-wgpu-30"] }
 
 [build-dependencies]
 slint-build.workspace = true

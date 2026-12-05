@@ -96,7 +96,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 		let mut settings = WGPUSettings::default();
 		settings.backends = wgpu::Backends::VULKAN;
 		selector = selector
-			.renderer_name("femtovg-wgpu".into())
+			.renderer_name("skia-wgpu".into())
 			.require_wgpu_30(WGPUConfiguration::Automatic(settings));
 	}
 	selector.select()?;

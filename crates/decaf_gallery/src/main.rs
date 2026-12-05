@@ -18,7 +18,8 @@ fn theme_palette(flavor: &Flavor) -> ThemePalette {
 		crust: color(colors.crust.rgb),
 		mantle: color(colors.mantle.rgb),
 		base: color(colors.base.rgb),
-		raised: color(colors.base.rgb).mix(&color(colors.surface0.rgb), 0.8),
+		// 40% of the way from base to surface0.
+		raised: color(colors.base.rgb).mix(&color(colors.surface0.rgb), 0.6),
 		surface0: color(colors.surface0.rgb),
 		surface1: color(colors.surface1.rgb),
 		surface2: color(colors.surface2.rgb),

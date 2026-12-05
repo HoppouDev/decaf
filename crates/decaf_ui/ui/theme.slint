@@ -137,7 +137,7 @@ export global Theme {
     }
 
     public pure function header-outline(hovered: bool, pressed: bool) -> color {
-        hovered && !pressed ? surface0-outline : transparent
+        pressed ? surface1-outline : hovered ? surface0-outline : transparent
     }
 
     public pure function header-foreground(hovered: bool) -> color {
@@ -149,7 +149,7 @@ export global Theme {
     }
 
     public pure function overlay-outline(hovered: bool, pressed: bool) -> color {
-        text.with-alpha(hovered && !pressed ? 0.16 : 0)
+        text.with-alpha(hovered || pressed ? 0.16 : 0)
     }
 
     public pure function control-background(enabled: bool, hovered: bool) -> color {

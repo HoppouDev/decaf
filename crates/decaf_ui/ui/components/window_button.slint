@@ -22,8 +22,10 @@ export component WindowButton inherits Rectangle {
         fill: root.danger && touch.has-hover ? (touch.pressed ? Theme.red-pressed : Theme.red)
             : touch.pressed ? Theme.surface2
             : touch.has-hover ? Theme.surface1 : transparent;
-        outline: focus.has-focus ? Theme.accent : transparent;
-        animate fill { duration: 80ms; }
+        outline: focus.has-focus ? Theme.accent
+            : root.danger && touch.has-hover ? transparent
+            : touch.pressed ? Theme.surface2-outline
+            : touch.has-hover ? Theme.surface1-outline : transparent;
     }
 
     ThemeIcon {

@@ -50,7 +50,8 @@ export component Button inherits Rectangle {
             : root.variant == ButtonVariant.secondary ? (touch.has-hover ? Theme.surface2 : Theme.surface1)
             : Theme.control-background(true, touch.has-hover);
         outline: focus.has-focus ? (root.filled ? Theme.on-solid : Theme.accent)
-            : root.quiet || (root.filled && root.enabled) ? transparent
+            : root.filled && root.enabled ? transparent
+            : root.quiet ? (root.pressed ? Theme.surface2-outline : root.enabled && root.hovered ? Theme.surface1-outline : transparent)
             : Theme.control-outline(root.enabled, touch.has-hover);
     }
 

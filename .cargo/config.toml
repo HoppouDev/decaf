@@ -1,0 +1,2 @@
+[alias]
+gallery-dev = ["run", "-p", "decaf_gallery", "--features", "slint/live-preview", "--config", "env.SLINT_LIVE_PREVIEW='1'"]

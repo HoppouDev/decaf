@@ -1,0 +1,200 @@
+import { ActionFocus } from "action_focus.slint";
+import { Icon, IconSet } from "@lucide";
+import { PixelFrame } from "pixel_frame.slint";
+import { ThemeIcon } from "theme_icon.slint";
+import { Theme } from "../theme.slint";
+
+// The frame of a popup menu, holding its items.
+export component MenuFrame inherits Rectangle {
+    border-radius: Theme.radius;
+    drop-shadow-blur: 8px;
+    drop-shadow-color: #00000080;
+
+    PixelFrame {
+        fill: Theme.mantle;
+        outline: Theme.mantle-outline;
+    }
+
+    VerticalLayout {
+        padding: Theme.list-padding;
+        @children
+    }
+}
+
+// An entry of a popup menu, with an optional icon. One that opens a submenu
+// shows an arrow at its right end, which turns down while the submenu shows.
+export component MenuItem inherits Rectangle {
+    in property <string> text;
+    in property <string> detail;
+    in property <Icon> icon;
+    in property <bool> has-icon: root.icon.paths.length > 0;
+    in property <bool> current;
+    in property <bool> enabled: true;
+    in property <bool> submenu;
+    // The submenu shows below the entry.
+    in property <bool> expanded;
+    // The keys that do the same, shown at the entry's right end.
+    in property <string> shortcut;
+    callback clicked();
+
+    property <bool> hovered: (touch.has-hover || focus.has-focus) && root.enabled;
+    property <color> foreground: !root.enabled ? Theme.overlay1
+        : root.hovered ? Theme.text
+        : root.current ? Theme.accent : Theme.text;
+
+    height: Theme.row-height;
+    PixelFrame {
+        radius: Theme.small-radius;
+        fill: root.hovered ? Theme.tinted-control(Theme.accent, true, touch.pressed)
+            : root.current ? Theme.accent.with-alpha(0.16) : transparent;
+        outline: focus.has-focus ? Theme.accent : transparent;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.list-padding;
+        padding-right: Theme.list-padding;
+        spacing: Theme.list-gap;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            ThemeIcon {
+                icon: root.icon;
+                size: Theme.icon-size;
+                stroke: root.foreground;
+            }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: Theme.list-gap;
+
+            Text {
+                text: root.text;
+                color: root.foreground;
+                font-family: Theme.font-family;
+                font-size: Theme.font-size;
+                vertical-alignment: center;
+                horizontal-stretch: root.detail == "" ? 1 : 0;
+                overflow: elide;
+            }
+
+            if root.detail != "": Text {
+                text: root.detail;
+                color: root.enabled && !Theme.dark ? Theme.subtext1 : Theme.overlay1;
+                font-family: Theme.font-family;
+                font-size: Theme.small-font-size;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
+
+        if root.shortcut != "": Text {
+            text: root.shortcut;
+            // Quieter than the entry, but as bright while it is hovered.
+            color: root.hovered ? root.foreground : Theme.overlay1;
+            font-family: Theme.font-family;
+            font-size: Theme.small-font-size;
+            vertical-alignment: center;
+        }
+
+        if root.submenu: VerticalLayout {
+            alignment: center;
+            ThemeIcon {
+                icon: IconSet.ChevronRight;
+                size: Theme.chevron-size;
+                stroke: root.foreground;
+                // Points down while its submenu shows below it.
+                transform-rotation: root.expanded ? 90deg : 0deg;
+            }
+        }
+    }
+
+    accessible-role: button;
+    accessible-label: root.detail == "" ? root.text : root.text + ", " + root.detail;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    forward-focus: focus;
+
+    focus := ActionFocus {
+        enabled: root.enabled;
+        activated => { root.clicked(); }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// An entry of a popup menu that shows or hides what it names, such as a
+// curve of a graph: a swatch of its color, filled while it is shown.
+export component MenuToggle inherits Rectangle {
+    in property <string> text;
+    in property <color> swatch;
+    in property <bool> shown;
+    callback toggled();
+
+    property <bool> highlighted: touch.has-hover || toggle-focus.has-focus;
+    property <color> foreground: root.highlighted || root.shown ? Theme.text : Theme.overlay1;
+
+    height: Theme.row-height;
+
+    PixelFrame {
+        radius: Theme.small-radius;
+        fill: root.highlighted ? Theme.tinted-control(Theme.accent, true, touch.pressed) : transparent;
+        outline: toggle-focus.has-focus ? Theme.accent : transparent;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.list-padding;
+        padding-right: Theme.list-padding;
+        spacing: Theme.list-gap;
+        VerticalLayout {
+            alignment: center;
+            PixelFrame {
+                width: Theme.icon-size;
+                height: 4px;
+                radius: 2px;
+                fill: root.shown ? root.swatch : transparent;
+                outline: root.shown ? transparent : root.swatch;
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: root.foreground;
+            font-family: Theme.font-family;
+            font-size: Theme.font-size;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+    }
+
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checked: root.shown;
+    accessible-action-default => { root.toggled(); }
+    forward-focus: toggle-focus;
+
+    toggle-focus := ActionFocus {
+        activated => { root.toggled(); }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.toggled();
+        }
+    }
+}
+
+// A line between groups of menu entries.
+export component MenuSeparator inherits Rectangle {
+    height: 2 * Theme.list-spacing;
+    PixelFrame {
+        height: max(1phx, round(Theme.outline-width / 1phx) * 1phx);
+        radius: 0px;
+        fill: Theme.mantle-outline;
+    }
+}

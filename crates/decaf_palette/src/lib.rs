@@ -8,6 +8,27 @@ pub const STEP: usize = 25;
 pub const RANGE: RangeInclusive<u32> = 0..=1000;
 pub const MIDPOINT: u32 = 500;
 
+fn gray_srgb(lightness: f64) -> f64 {
+	let linear = lightness.powi(3);
+	Srgb::<f64>::from_linear(LinSrgb::new(linear, linear, linear)).red
+}
+
+fn gray_lightness(value: f64) -> f64 {
+	Srgb::new(value, value, value)
+		.into_linear::<f64>()
+		.red
+		.cbrt()
+}
+
+/// Shift a neutral by about seven sRGB levels, preserving its OKLCH hue and chroma.
+pub fn neutral_outline(shade: Oklch, dark: bool) -> Oklch {
+	let offset = if dark { 7.0 / 255.0 } else { -7.0 / 255.0 };
+	Oklch {
+		l: gray_lightness((gray_srgb(shade.l) + offset).clamp(0.0, 1.0)),
+		..shade
+	}
+}
+
 fn in_srgb_gamut(color: Oklch) -> bool {
 	let rgb = LinSrgb::from_color_unclamped(palette::Oklch::new(color.l, color.c, color.h));
 	// Allow conversion roundoff at the black and white endpoints.
@@ -31,13 +52,7 @@ pub fn generate_shade(color: &Color, step: impl Into<f64>) -> Oklch {
 			center_lightness + (1.0 - center_lightness) * amount
 		} else {
 			// Space dark shades in display RGB to avoid duplicates after 8-bit rounding.
-			let linear = center_lightness.powi(3);
-			let encoded = Srgb::<f64>::from_linear(LinSrgb::new(linear, linear, linear));
-			let value = encoded.red * (1.0 - amount);
-			Srgb::new(value, value, value)
-				.into_linear::<f64>()
-				.red
-				.cbrt()
+			gray_lightness(gray_srgb(center_lightness) * (1.0 - amount))
 		},
 		..base
 	};
@@ -74,17 +89,24 @@ pub fn write_palette(mut output: impl Write) -> io::Result<()> {
 			} else {
 				"neutral"
 			};
-			for step in RANGE.step_by(STEP) {
-				let shade = generate_shade(color, step);
-				writeln!(
-					output,
-					"    out property <color> {}-{}-{step}: oklch({:.10}, {:.10}, {:.10});",
-					flavor.identifier(),
-					name,
-					shade.l,
-					shade.c,
-					shade.h,
-				)?;
+			let outline = (!color.accent).then_some(("neutral-outline", true));
+			for (name, outlined) in std::iter::once((name, false)).chain(outline) {
+				for step in RANGE.step_by(STEP) {
+					let shade = generate_shade(color, step);
+					let shade = if outlined {
+						neutral_outline(shade, flavor.dark)
+					} else {
+						shade
+					};
+					writeln!(
+						output,
+						"    out property <color> {}-{name}-{step}: oklch({:.10}, {:.10}, {:.10});",
+						flavor.identifier(),
+						shade.l,
+						shade.c,
+						shade.h,
+					)?;
+				}
 			}
 		}
 	}
@@ -94,6 +116,22 @@ pub fn write_palette(mut output: impl Write) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	#[test]
+	fn neutral_outlines_shift_lightness_in_both_modes_without_losing_the_tint() {
+		for flavor in &PALETTE {
+			for step in RANGE.step_by(STEP) {
+				let shade = generate_shade(&flavor.colors.base, step);
+				for dark in [false, true] {
+					let outline = neutral_outline(shade, dark);
+					let expected = (gray_srgb(shade.l) + if dark { 7.0 } else { -7.0 } / 255.0)
+						.clamp(0.0, 1.0);
+					assert!((gray_srgb(outline.l) - expected).abs() < 1e-12);
+					assert_eq!((outline.c, outline.h), (shade.c, shade.h));
+				}
+			}
+		}
+	}
 
 	#[test]
 	fn fractional_shades_are_not_rounded_to_integer_steps() {
@@ -226,7 +264,7 @@ mod tests {
 	}
 
 	#[test]
-	fn output_contains_accent_ramps_and_one_neutral_ramp_per_flavor() {
+	fn output_contains_accent_neutral_and_outline_ramps_per_flavor() {
 		let mut output = Vec::new();
 		write_palette(&mut output).unwrap();
 		let output = String::from_utf8(output).unwrap();
@@ -249,6 +287,7 @@ mod tests {
 				"blue",
 				"lavender",
 				"neutral",
+				"neutral-outline",
 			] {
 				for step in RANGE.step_by(STEP) {
 					let prefix = format!(
@@ -265,6 +304,14 @@ mod tests {
 				0.5,
 				base.c,
 				base.h,
+			)));
+			let outline = neutral_outline(Oklch { l: 0.5, ..base }, flavor.dark);
+			assert!(output.contains(&format!(
+				"{}-neutral-outline-500: oklch({:.10}, {:.10}, {:.10});",
+				flavor.identifier(),
+				outline.l,
+				outline.c,
+				outline.h,
 			)));
 		}
 		assert_eq!(lines.next(), Some("}"));

@@ -1,6 +1,7 @@
 {
 	"slint.libraryPaths": {
-		"decaf": "crates/decaf_ui/ui"
+		"decaf": "crates/decaf_ui/ui",
+		"lucide": "target/slint-libraries/lucide.slint"
 	},
 	"slint.preview.style": "fluent-dark"
 }

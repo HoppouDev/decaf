@@ -1,0 +1,32 @@
+import { Theme } from "../theme.slint";
+
+// Snap both edges separately so the border stays sharp in fractional layouts.
+export component PixelFrame inherits Rectangle {
+    in property <brush> fill;
+    in property <brush> outline;
+    in property <length> radius: Theme.radius;
+    in property <length> top-radius: root.radius;
+    in property <length> bottom-radius: root.radius;
+    in property <bool> clip-content;
+
+    pure function snap-pixel(value: length) -> length {
+        round(value / 1phx) * 1phx
+    }
+
+    Rectangle {
+        x: root.snap-pixel(root.absolute-position.x) - root.absolute-position.x;
+        y: root.snap-pixel(root.absolute-position.y) - root.absolute-position.y;
+        width: root.snap-pixel(root.absolute-position.x + root.width) - root.snap-pixel(root.absolute-position.x);
+        height: root.snap-pixel(root.absolute-position.y + root.height) - root.snap-pixel(root.absolute-position.y);
+        border-width: max(1phx, root.snap-pixel(Theme.outline-width));
+        border-top-left-radius: root.snap-pixel(root.top-radius);
+        border-top-right-radius: self.border-top-left-radius;
+        border-bottom-left-radius: root.snap-pixel(root.bottom-radius);
+        border-bottom-right-radius: self.border-bottom-left-radius;
+        background: root.fill;
+        border-color: root.outline;
+        clip: root.clip-content;
+
+        @children
+    }
+}

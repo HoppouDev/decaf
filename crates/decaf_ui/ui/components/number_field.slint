@@ -1,0 +1,228 @@
+import { IconSet } from "@lucide";
+import { PixelFrame } from "pixel_frame.slint";
+import { ThemeIcon } from "theme_icon.slint";
+import { Hint, Theme } from "../theme.slint";
+
+// A number that scrubs when dragged, takes a typed value when clicked and
+// goes back to its default on a right click.
+export component NumberField inherits Rectangle {
+    in property <string> accessible-name;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    // Takes any value. The slider fill stays within `minimum` and `maximum`.
+    in property <bool> unbounded;
+    // How far dragging across the whole field moves the value.
+    in property <float> scrub-range: root.maximum - root.minimum;
+    in property <float> step: 0.1;
+    // What one click on an arrow adds or takes away.
+    in property <float> arrow-step: root.step;
+    in property <int> decimals: 1;
+    in property <float> default-value;
+    in property <string> unit;
+    in property <bool> enabled: true;
+    in property <bool> slider;
+    // The field's place in a column of joined fields: 0 alone, 1 first,
+    // 2 between and 3 last. Only the column's outer corners are rounded.
+    in property <int> joined;
+    in-out property <float> value;
+    callback edited(float);
+
+    property <bool> editing;
+    property <float> press-value;
+    property <length> press-x;
+    property <bool> dragged;
+    // Wide enough for the chevron plus a gap to the field's edge.
+    property <length> arrow-width: Theme.chevron-size + Theme.control-gap;
+    property <bool> arrows: !root.slider && root.enabled && !root.editing && touch.has-hover;
+    property <float> slider-position: clamp((root.value - root.minimum) / max(0.000001, root.maximum - root.minimum), 0, 1);
+
+    // How many steps make a whole unit, when a step divides one evenly.
+    property <float> steps-per-unit: round(1 / max(0.000001, root.step));
+    property <bool> step-divides-unit: root.step > 0 && root.step < 1 && abs(1 / root.step - root.steps-per-unit) < 0.0001;
+
+    pure function snap-pixel(value: length) -> length {
+        round(value / 1phx) * 1phx
+    }
+
+    function apply(v: float) {
+        if (root.enabled) {
+            let steps = root.step > 0 ? round(v / root.step) : 0;
+            // A step like 0.01 has no exact binary form, so multiplying by it
+            // lands a hair off, 22.369999 for 22.37. Dividing by the steps
+            // per unit lands on the nearest value instead.
+            let rounded = root.step <= 0 ? v : root.step-divides-unit ? steps / root.steps-per-unit : steps * root.step;
+            root.value = root.unbounded ? rounded : max(root.minimum, min(root.maximum, rounded));
+            root.edited(root.value);
+        }
+    }
+
+    function begin() {
+        root.editing = true;
+        input.text = root.value.to-fixed(root.decimals);
+        input.focus();
+        input.select-all();
+    }
+
+    // Ends typing and drops the focus, so a later Enter cannot apply the old
+    // text again.
+    function finish() {
+        root.editing = false;
+        input.text = "";
+        focus.focus();
+    }
+
+    accessible-role: spinbox;
+    accessible-label: root.accessible-name;
+    accessible-enabled: root.enabled;
+    accessible-value: root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-action-default => { if (root.enabled) { root.begin(); } }
+    accessible-action-increment => { root.apply(root.value + root.arrow-step); }
+    accessible-action-decrement => { root.apply(root.value - root.arrow-step); }
+    forward-focus: focus;
+
+    focus := FocusScope {
+        width: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) {
+                root.begin();
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.apply(root.value + (event.text == Key.UpArrow ? root.arrow-step : -root.arrow-step));
+                return accept;
+            }
+            reject
+        }
+    }
+
+    horizontal-stretch: 1;
+    height: Theme.row-height;
+
+    PixelFrame {
+        top-radius: root.joined >= 2 ? 0px : Theme.radius;
+        bottom-radius: root.joined == 1 || root.joined == 2 ? 0px : Theme.radius;
+        // Darker while typing, like a text box.
+        fill: root.editing ? Theme.base : Theme.control-background(root.enabled, touch.has-hover);
+        outline: root.editing || focus.has-focus ? Theme.accent : Theme.control-outline(root.enabled, touch.has-hover);
+        clip-content: root.slider && !root.editing;
+
+        if root.slider && !root.editing: Rectangle {
+            x: 0px;
+            y: 0px;
+            width: root.snap-pixel(parent.width * root.slider-position);
+            height: parent.height;
+            background: Theme.accent.with-alpha(root.enabled ? 0.30 : 0.10);
+        }
+    }
+
+    if root.arrows: Rectangle {
+        x: 0;
+        width: root.arrow-width;
+        height: parent.height;
+
+        ThemeIcon {
+            icon: IconSet.ChevronLeft;
+            size: Theme.chevron-size;
+            stroke: touch.mouse-x < root.arrow-width ? Theme.text : Theme.overlay1;
+        }
+    }
+    if root.arrows: Rectangle {
+        x: parent.width - root.arrow-width;
+        width: root.arrow-width;
+        height: parent.height;
+
+        ThemeIcon {
+            icon: IconSet.ChevronRight;
+            size: Theme.chevron-size;
+            stroke: touch.mouse-x > root.width - root.arrow-width ? Theme.text : Theme.overlay1;
+        }
+    }
+
+    if !root.editing: Text {
+        x: root.snap-pixel(root.absolute-position.x + (root.width - self.width) / 2) - root.absolute-position.x;
+        y: root.snap-pixel(root.absolute-position.y + (root.height - self.height) / 2) - root.absolute-position.y;
+        width: min(root.width, ceil(self.preferred-width / 1phx) * 1phx);
+        height: min(root.height, self.preferred-height);
+        text: root.value.to-fixed(root.decimals) + (root.unit == "" ? "" : " " + root.unit);
+        color: root.enabled ? Theme.text : Theme.overlay0;
+        font-family: Theme.mono-font-family;
+        font-size: root.snap-pixel(Theme.mono-font-size + (root.slider ? 1px : 0px));
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled && !root.editing;
+        mouse-cursor: self.has-hover ? ew-resize : default;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.press-value = root.value;
+                root.press-x = self.mouse-x;
+                root.dragged = false;
+            }
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up && !root.dragged) {
+                if (!root.slider && root.press-x < root.arrow-width) {
+                    root.apply(root.value - root.arrow-step);
+                } else if (!root.slider && root.press-x > root.width - root.arrow-width) {
+                    root.apply(root.value + root.arrow-step);
+                } else {
+                    root.begin();
+                }
+            }
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                root.apply(root.default-value);
+            }
+        }
+        moved => {
+            if (!self.pressed) { return; }
+            if (abs((self.mouse-x - root.press-x) / 1px) > 2) {
+                root.dragged = true;
+            }
+            if (root.dragged) {
+                root.apply(root.press-value + (self.mouse-x - root.press-x) / max(1px, root.width) * root.scrub-range);
+            }
+        }
+        changed has-hover => {
+            if (self.has-hover) {
+                Hint.text = root.slider
+                    ? "Drag to change, click to type a value, right click to reset"
+                    : "Drag to change, click to type a value, click an arrow to step, right click to reset";
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
+        }
+    }
+
+    input := TextInput {
+        visible: root.editing;
+        x: Theme.control-padding;
+        width: parent.width - 2 * Theme.control-padding;
+        height: parent.height;
+        color: Theme.text;
+        selection-background-color: Theme.accent.with-alpha(0.5);
+        font-family: Theme.mono-font-family;
+        font-size: Theme.mono-font-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accepted => {
+            if (self.text.is-float()) {
+                root.apply(self.text.to-float());
+            }
+            root.finish();
+        }
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.editing = false;
+            }
+        }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.finish();
+                return accept;
+            }
+            reject
+        }
+    }
+}

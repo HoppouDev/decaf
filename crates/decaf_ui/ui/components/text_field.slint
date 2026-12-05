@@ -1,0 +1,144 @@
+import { Icon, IconSet } from "@lucide";
+import { PixelFrame } from "pixel_frame.slint";
+import { ThemeIcon } from "theme_icon.slint";
+import { Hint, Theme } from "../theme.slint";
+
+// A single line of text, with an optional icon before it and a button that clears it.
+export component TextField inherits Rectangle {
+    in property <string> placeholder;
+    in property <string> accessible-name;
+    in property <Icon> icon;
+    in property <bool> has-icon: root.icon.paths.length > 0;
+    in property <bool> clearable;
+    in property <bool> enabled: true;
+    in property <string> hint;
+    in-out property <string> text;
+    // The text changed while typing.
+    callback edited(string);
+    // Enter was pressed.
+    callback accepted(string);
+
+    accessible-role: text-input;
+    accessible-label: root.accessible-name != "" ? root.accessible-name : root.placeholder;
+    accessible-enabled: root.enabled;
+    accessible-value: root.text;
+    forward-focus: input;
+
+    property <bool> focused: input.has-focus;
+
+    // Starts typing in the field.
+    public function start-typing() {
+        input.focus();
+    }
+
+    horizontal-stretch: 1;
+    height: Theme.row-height;
+    PixelFrame {
+        // Darker while typing, like a number field being typed in.
+        fill: root.focused ? Theme.base : Theme.control-background(root.enabled, touch.has-hover);
+        outline: root.focused ? Theme.mantle-outline : Theme.control-outline(root.enabled, touch.has-hover);
+    }
+
+    // Behind the text, so a click anywhere in the field starts typing.
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            input.focus();
+        }
+        changed has-hover => {
+            if (self.has-hover && root.hint != "") {
+                Hint.text = root.hint;
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
+        }
+    }
+
+    HorizontalLayout {
+        // The icon sits as far from the left edge as from the top and bottom.
+        padding-left: root.has-icon ? (Theme.row-height - Theme.icon-size) / 2 : Theme.control-padding;
+        padding-right: Theme.control-gap;
+        spacing: Theme.control-gap;
+
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            ThemeIcon {
+                icon: root.icon;
+                size: Theme.icon-size;
+                stroke: root.enabled ? Theme.overlay1 : Theme.overlay0;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            if root.text == "": Text {
+                width: parent.width;
+                text: root.placeholder;
+                color: Theme.overlay0;
+                // In the face of the text that replaces it, so nothing jumps
+                // when typing starts.
+                font-family: Theme.mono-font-family;
+                font-size: Theme.mono-font-size;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            input := TextInput {
+                width: parent.width;
+                height: parent.height;
+                text <=> root.text;
+                enabled: root.enabled;
+                color: root.enabled ? Theme.text : Theme.overlay0;
+                selection-background-color: Theme.accent.with-alpha(0.5);
+                font-family: Theme.mono-font-family;
+                font-size: Theme.mono-font-size;
+                vertical-alignment: center;
+                edited => {
+                    root.edited(self.text);
+                }
+                accepted => {
+                    root.accepted(self.text);
+                }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        self.clear-focus();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+        }
+
+        if root.clearable && root.text != "" && root.enabled: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: Theme.row-height - 2 * Theme.control-gap;
+                height: self.width;
+                PixelFrame {
+                    radius: Theme.small-radius;
+                    // Over the field's own fill, so a step brighter than it.
+                    fill: clear-touch.pressed ? Theme.overlay0 : clear-touch.has-hover ? Theme.surface2 : transparent;
+                }
+                ThemeIcon {
+                    icon: IconSet.X;
+                    size: Theme.chevron-size;
+                    stroke: clear-touch.has-hover ? Theme.text : Theme.overlay1;
+                }
+
+                clear-touch := TouchArea {
+                    clicked => {
+                        root.text = "";
+                        root.edited("");
+                    }
+                    changed has-hover => {
+                        if (self.has-hover) {
+                            Hint.text = "Clear the text";
+                        } else if (!self.has-hover) {
+                            Hint.text = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

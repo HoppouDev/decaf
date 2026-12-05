@@ -1,0 +1,103 @@
+import { Hint, Theme } from "../../theme.slint";
+import { Dock, DockRect, DockTile } from "dock.slint";
+
+// One tab of a panel group's tab strip. Clicking it shows its panel. Dragging
+// it moves that panel: onto the middle of another panel to join its tabs,
+// near one of its edges to split it, or into free space. The dock previews
+// where it will land.
+export component DockTab inherits Rectangle {
+    in property <int> index;
+    in property <DockTile> tile;
+    // Where the area's origin is, in the window: taken from a position in
+    // the window to get one in the area.
+    in property <length> area-origin-x;
+    in property <length> area-origin-y;
+
+    property <bool> held;
+    property <bool> moved;
+    // How far the pointer has moved since the press.
+    property <length> dx;
+    property <length> dy;
+
+    height: Theme.header-control-height;
+    width: label.preferred-width + 2 * Theme.control-padding;
+    border-radius: Theme.small-radius;
+    background: root.tile.active ? Theme.surface0 : touch.has-hover ? Theme.mantle : transparent;
+
+    label := Text {
+        text: root.tile.title;
+        color: root.tile.active ? Theme.text : Theme.subtext0;
+        font-weight: root.tile.active ? 600 : 400;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+
+    // Where it lands: the same rect for the preview and the drop. The panel
+    // stays put while dragged, so its new top-left is its old one plus the
+    // pointer's move.
+    function landing() -> DockRect {
+        Dock.preview-drop(root.index,
+            root.tile.left + root.dx / Dock.span-x, root.tile.top + root.dy / Dock.span-y,
+            (root.absolute-position.x + touch.mouse-x - root.area-origin-x - Dock.gap / 2) / Dock.span-x,
+            (root.absolute-position.y + touch.mouse-y - root.area-origin-y - Dock.gap / 2) / Dock.span-y,
+            Dock.snap-reach / Dock.span-x, Dock.snap-reach / Dock.span-y)
+    }
+
+    function release(commit: bool) {
+        if (commit && root.moved) {
+            if (root.landing().width > 0) {
+                Dock.drop-tile(root.index,
+                    root.tile.left + root.dx / Dock.span-x, root.tile.top + root.dy / Dock.span-y,
+                    (root.absolute-position.x + touch.mouse-x - root.area-origin-x - Dock.gap / 2) / Dock.span-x,
+                    (root.absolute-position.y + touch.mouse-y - root.area-origin-y - Dock.gap / 2) / Dock.span-y,
+                    Dock.snap-reach / Dock.span-x, Dock.snap-reach / Dock.span-y);
+            }
+        } else if (commit) {
+            Dock.activate(root.index);
+        }
+        root.held = false;
+        root.moved = false;
+        Dock.dragging = false;
+        Dock.previewing = false;
+    }
+
+    accessible-role: tab;
+    accessible-label: root.tile.title;
+    accessible-action-default => { Dock.activate(root.index); }
+
+    touch := TouchArea {
+        mouse-cursor: root.moved ? MouseCursor.grabbing : MouseCursor.default;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.held = true;
+                root.moved = false;
+            }
+            if (event.kind == PointerEventKind.cancel) {
+                root.release(false);
+            }
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up && root.held) {
+                root.release(true);
+            }
+        }
+        moved => {
+            if (root.held) {
+                root.dx = self.mouse-x - self.pressed-x;
+                root.dy = self.mouse-y - self.pressed-y;
+                // A few pixels' slack, so a click with a shaky hand stays a click.
+                if (!root.moved && abs(root.dx) + abs(root.dy) > 4px) {
+                    root.moved = true;
+                    Dock.dragging = true;
+                }
+                if (root.moved) {
+                    Dock.previewing = true;
+                    Dock.preview = root.landing();
+                }
+            }
+        }
+        changed has-hover => {
+            Hint.text = self.has-hover
+                ? "Click to show. Drag onto a panel's middle to join its tabs, near an edge to split it, or into free space."
+                : "";
+        }
+    }
+}

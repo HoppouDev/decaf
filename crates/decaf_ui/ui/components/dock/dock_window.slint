@@ -1,0 +1,22 @@
+import { IconSet } from "@lucide";
+import { FramedWindow } from "../frame/framed_window.slint";
+import { Dock } from "dock.slint";
+
+// A panel's own window, which `bind_dock!` opens when the panel is undocked.
+// The app declares one holding the same panels as its main window:
+//
+//     export component PanelWindow inherits DockWindow { MyPanels {} }
+//
+// Only the undocked panel shows in it, filling it, with its title as the
+// window's. The title bar's Dock button, or closing the window, puts the
+// panel back into the main window.
+export component DockWindow inherits FramedWindow {
+    title: Dock.tiles.length > 0 ? Dock.tiles[0].title : "";
+    title-buttons: [{ id: "dock", icon: IconSet.LayoutGrid, hint: "Dock into the main window" }];
+    title-button-clicked(id) => {
+        if (id == "dock") {
+            Dock.dock(0);
+        }
+    }
+    init => { Dock.panel-window = true; }
+}

@@ -1,0 +1,353 @@
+import { PixelFrame } from "@decaf/components/pixel_frame.slint";
+import {
+    AreaBorder, Button, ButtonSize, ButtonVariant, CheckBox, CheckField, EnumField,
+    Fader, HorizontalLevelMeter, IconSet, InfoBox, InfoKind, Link, MenuButton,
+    MenuFrame, MenuItem, MenuSeparator, MenuToggle, NumberField, ProgressBar, PropRow,
+    ReadoutField, Section, Segmented, TextField, ThemeIcon, ToolButton, VerticalLevelMeter,
+    WindowButton,
+} from "@decaf/components.slint";
+import { Theme } from "@decaf/theme.slint";
+
+component DemoGroup inherits Rectangle {
+    in property <string> title;
+    in property <brush> outline: Theme.pane-outline;
+
+    PixelFrame {
+        fill: Theme.pane;
+        outline: root.outline;
+    }
+
+    VerticalLayout {
+        alignment: start;
+        padding: 12px;
+        spacing: 8px;
+
+        Text {
+            text: root.title;
+            color: Theme.subtext1;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        @children
+    }
+}
+
+export component ComponentsDemo inherits HorizontalLayout {
+    in-out property <string> status;
+    property <float> level: 0.62;
+    changed level => { level-field.value = root.level * 100; }
+    property <bool> grid: true;
+    property <bool> guides: true;
+    property <int> view;
+    property <length> split: 112px;
+
+    spacing: Theme.inset;
+    padding: Theme.inset;
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: Theme.inset;
+
+        DemoGroup {
+            title: "Buttons";
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Button {
+                    text: "Apply";
+                    icon: IconSet.Check;
+                    primary: true;
+                    hint: "Apply the current settings";
+                    clicked => { root.status = "Settings applied"; }
+                }
+
+                Button {
+                    text: "Reset";
+                    clicked => { root.level = 0.62; root.status = "Level reset"; }
+                }
+
+                Button {
+                    text: "Clear";
+                    variant: ButtonVariant.destructive;
+                    clicked => { root.level = 0; root.status = "Level cleared"; }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                Button { text: "Disabled"; enabled: false; hint: "This action is unavailable"; }
+
+                ToolButton {
+                    text: "Grid";
+                    icon: IconSet.Grid2X2;
+                    checked: root.grid;
+                    clicked => { root.grid = !root.grid; }
+                }
+
+                Button {
+                    size: ButtonSize.icon-sm;
+                    variant: ButtonVariant.ghost;
+                    icon: IconSet.Settings;
+                    hint: "Settings button example";
+                    clicked => { root.status = "Settings selected"; }
+                }
+
+                WindowButton {
+                    icon: IconSet.Minus;
+                    hint: "Window button example";
+                    clicked => { root.status = "Window button pressed"; }
+                }
+            }
+        }
+
+        DemoGroup {
+            title: "Fields";
+
+            PropRow {
+                label: "Search";
+                TextField {
+                    accessible-name: "Search";
+                    placeholder: "Find a component";
+                    icon: IconSet.Search;
+                    clearable: true;
+                    accepted(query) => { root.status = query == "" ? "Search cleared" : "Search: " + query; }
+                }
+            }
+
+            PropRow {
+                label: "Quality";
+                EnumField {
+                    accessible-name: "Quality";
+                    options: ["Draft", "Balanced", "High"];
+                    default-index: 1;
+                    current-index: 1;
+                    selected(index) => { root.status = ["Draft", "Balanced", "High"][index] + " quality selected"; }
+                }
+            }
+
+            PropRow {
+                label: "Preset";
+                EnumField {
+                    accessible-name: "Preset";
+                    searchable: true;
+                    search-placeholder: "Search presets";
+                    items: [
+                        { label: "Balanced", detail: "general / balanced", icon: IconSet.Settings },
+                        { label: "Presentation", detail: "screen / 1080p" },
+                        { label: "Cinema", detail: "video / 4K" },
+                        { label: "Archive", detail: "image / lossless" },
+                        { label: "Web image", detail: "image / webp" },
+                        { label: "Print", detail: "image / 300 dpi" },
+                        { label: "Mobile", detail: "video / 720p" },
+                        { label: "Audio preview", detail: "audio / stereo" },
+                        { label: "Studio master", detail: "audio / lossless" },
+                        { label: "Legacy export", detail: "unavailable", disabled: true },
+                    ];
+                    selected(index) => { root.status = self.items[index].label + " preset selected"; }
+                }
+            }
+
+            PropRow {
+                label: "Level";
+                level-field := NumberField {
+                    accessible-name: "Level percentage";
+                    value: root.level * 100;
+                    maximum: 100;
+                    default-value: 62;
+                    step: 1;
+                    decimals: 0;
+                    unit: "%";
+                    slider: true;
+                    edited(value) => { root.level = value / 100; }
+                }
+            }
+
+            PropRow {
+                label: "Scale";
+                symbol: "×";
+                ReadoutField { value: root.level; decimals: 2; }
+            }
+
+            CheckField {
+                heading: "Display";
+                text: "Show guides";
+                checked <=> root.guides;
+                default-checked: true;
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                CheckBox { checked: true; }
+                CheckBox { }
+                CheckBox { checked: true; enabled: false; }
+            }
+        }
+
+        DemoGroup {
+            title: "Selection";
+
+            Segmented {
+                fill: true;
+                options: ["Grid", "List", "Details"];
+                current-index: root.view;
+                selected(index) => { root.view = index; }
+            }
+        }
+    }
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: Theme.inset;
+
+        DemoGroup {
+            title: "Menus";
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+
+                MenuButton {
+                    text: "Actions";
+                    items: ["Refresh", "", "Reset level"];
+                    selected(index) => {
+                        if (index == 2) { root.level = 0.62; }
+                        root.status = index == 0 ? "Refreshed" : "Level reset";
+                    }
+                }
+
+                MenuButton {
+                    text: "View";
+                    toggles: [{ name: "Grid", color: Theme.accent, shown: root.grid },
+                        { name: "Guides", color: Theme.blue, shown: root.guides }];
+                    toggled(index) => {
+                        if (index == 0) { root.grid = !root.grid; }
+                        else { root.guides = !root.guides; }
+                    }
+                }
+            }
+
+            MenuFrame {
+                MenuItem {
+                    text: "Open";
+                    icon: IconSet.FolderOpen;
+                    clicked => { root.status = "Open selected"; }
+                }
+                MenuSeparator { }
+                MenuToggle {
+                    text: "Grid";
+                    swatch: Theme.accent;
+                    shown: root.grid;
+                    toggled => { root.grid = !root.grid; }
+                }
+            }
+        }
+
+        DemoGroup {
+            title: "Layout";
+
+            Section {
+                title: "Options";
+                checkable: true;
+                checked: true;
+                default-checked: true;
+                CheckField { text: "Show guides"; checked <=> root.guides; default-checked: true; }
+            }
+
+            HorizontalLayout {
+                height: 44px;
+                spacing: 4px;
+
+                Rectangle {
+                    width: root.split;
+                    PixelFrame {
+                        fill: Theme.surface0;
+                        outline: Theme.surface0-outline;
+                    }
+                    Text { text: "First pane"; color: Theme.text; horizontal-alignment: center; }
+                }
+
+                AreaBorder {
+                    sideways: true;
+                    width: 4px;
+                    dragged(delta) => { root.split = clamp(root.split + delta, 64px, 192px); }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    PixelFrame {
+                        fill: Theme.pane;
+                        outline: Theme.pane-outline;
+                    }
+                    Text { text: "Second pane"; color: Theme.text; horizontal-alignment: center; }
+                }
+            }
+        }
+
+        DemoGroup {
+            title: "Icons and links";
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 12px;
+                ThemeIcon { icon: IconSet.CircleCheck; stroke: Theme.green; }
+                ThemeIcon { icon: IconSet.Search; stroke: Theme.blue; }
+                ThemeIcon { icon: IconSet.Settings; stroke: Theme.accent; }
+                Link { text: "Slint documentation"; url: "https://docs.slint.dev/"; }
+            }
+        }
+    }
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: Theme.inset;
+
+        DemoGroup {
+            title: "Progress and levels";
+
+            ProgressBar { value: root.level; }
+            ProgressBar { value: -1; text: "Working…"; }
+            HorizontalLevelMeter {
+                value: root.level;
+                peak: min(1, root.level + 0.12);
+                clipped: root.level >= 1;
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 12px;
+                height: 112px;
+                Fader {
+                    accessible-name: "Level";
+                    minimum: 0;
+                    maximum: 1;
+                    default-value: 0.62;
+                    detent: 0.5;
+                    tick-step: 0.125;
+                    scroll-step: 0.05;
+                    value <=> root.level;
+                }
+                VerticalLevelMeter {
+                    value: root.level;
+                    peak: min(1, root.level + 0.12);
+                    clipped: root.level >= 1;
+                }
+            }
+        }
+
+        DemoGroup {
+            title: "Messages";
+            outline: Theme.message-outline;
+            InfoBox { text: "Your changes are saved."; }
+            InfoBox { kind: InfoKind.Warning; text: "Some options require a restart."; }
+            InfoBox { kind: InfoKind.Error; text: "The selected item could not be opened."; }
+        }
+    }
+}

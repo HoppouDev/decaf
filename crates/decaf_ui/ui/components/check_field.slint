@@ -1,0 +1,84 @@
+import { ActionFocus } from "action_focus.slint";
+import { PixelFrame } from "pixel_frame.slint";
+import { Hint, Theme } from "../theme.slint";
+import { CheckBox } from "check_box.slint";
+import { PropRow } from "prop_row.slint";
+
+// A checkbox in the value column of a property row, with its text on the right and an optional heading as the row's label.
+export component CheckField inherits PropRow {
+    in property <string> heading;
+    in property <string> text;
+    in property <bool> default-checked;
+    in property <string> hint;
+    in-out property <bool> checked;
+    callback toggled(bool);
+
+    function apply(on: bool) {
+        if (root.enabled && on != root.checked) {
+            root.checked = on;
+            root.toggled(on);
+        }
+    }
+
+    label: root.heading;
+    accessible-role: checkbox;
+    accessible-label: root.text != "" ? root.text : root.heading;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.apply(!root.checked); }
+    forward-focus: focus;
+
+    Rectangle {
+        horizontal-stretch: 1;
+        HorizontalLayout {
+            spacing: Theme.control-gap;
+            VerticalLayout {
+                alignment: center;
+                CheckBox {
+                    checked: root.checked;
+                    enabled: root.enabled;
+                    hovered: touch.has-hover;
+                }
+            }
+
+            Text {
+                text: root.text;
+                color: root.enabled ? Theme.text : Theme.overlay0;
+                font-family: Theme.font-family;
+                font-size: Theme.font-size;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
+
+        PixelFrame {
+            radius: 0px;
+            outline: focus.has-focus ? Theme.accent : transparent;
+        }
+
+        focus := ActionFocus {
+            enabled: root.enabled;
+            activated => { root.apply(!root.checked); }
+        }
+
+        // Enabled even when the field is not, so its hint can say why.
+        touch := TouchArea {
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.apply(!root.checked);
+                }
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    root.apply(root.default-checked);
+                }
+            }
+            changed has-hover => {
+                if (self.has-hover) {
+                    Hint.text = root.hint != "" ? root.hint : "Click to toggle, right click to reset";
+                } else if (!self.has-hover) {
+                    Hint.text = "";
+                }
+            }
+        }
+    }
+}

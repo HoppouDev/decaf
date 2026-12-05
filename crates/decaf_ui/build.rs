@@ -12,4 +12,5 @@ fn main() {
 		"cargo::metadata=UI_DIR={}",
 		manifest_dir.join("ui").display()
 	);
+	println!("cargo::metadata=LUCIDE_FILE={}", lucide_slint::lib());
 }

@@ -1,0 +1,112 @@
+import {
+    DockArea, DockPanel, DockWindow, Fader, InfoBox, NumberField, PropRow, VerticalLevelMeter,
+} from "@decaf/components.slint";
+import { Theme } from "@decaf/theme.slint";
+
+// The gallery's panels, each declared once with its title, default edges and
+// content. Both the main window and each panel's own window hold them.
+export component GalleryPanels inherits DockArea {
+    // Shared by the Mixer and Meters panels.
+    // shortcut: each window has its own copy; keep shared state in Rust for a real app.
+    in-out property <[float]> levels: [0.7, 0.5, 0.62, 0.35];
+    in-out property <float> tempo: 120;
+
+    DockPanel {
+        title: "Browser";
+        left: 0%;
+        top: 0%;
+        right: 20%;
+        bottom: 100%;
+
+        VerticalLayout {
+            alignment: start;
+            spacing: Theme.list-spacing;
+            for name in ["Drums", "Bass", "Keys", "Pads", "Vocals"]: Text {
+                text: name;
+                color: Theme.text;
+            }
+        }
+    }
+
+    DockPanel {
+        title: "Arrange";
+        left: 20%;
+        top: 0%;
+        right: 75%;
+        bottom: 65%;
+
+        InfoBox {
+            text: "Drag a tab onto the middle of another panel to join its tabs, or near an edge to split it. Drag a border to resize the panels on it; edges snap together when near and then move as one (Ctrl-drag splits a border). Undock to float; Shift-drop a floating panel on another to split it.";
+        }
+    }
+
+    DockPanel {
+        title: "Inspector";
+        left: 75%;
+        top: 0%;
+        right: 100%;
+        bottom: 65%;
+
+        VerticalLayout {
+            alignment: start;
+            PropRow {
+                label: "Tempo";
+                NumberField {
+                    accessible-name: "Tempo";
+                    minimum: 40;
+                    maximum: 240;
+                    decimals: 0;
+                    step: 1;
+                    unit: "bpm";
+                    value <=> root.tempo;
+                }
+            }
+        }
+    }
+
+    DockPanel {
+        title: "Mixer";
+        left: 20%;
+        top: 65%;
+        right: 75%;
+        bottom: 100%;
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 12px;
+            for level[channel] in root.levels: Fader {
+                accessible-name: "Channel " + (channel + 1);
+                minimum: 0;
+                maximum: 1;
+                default-value: 0.62;
+                detent: 0.5;
+                tick-step: 0.125;
+                scroll-step: 0.05;
+                value: level;
+                edited(value) => { root.levels[channel] = value; }
+            }
+        }
+    }
+
+    DockPanel {
+        title: "Meters";
+        left: 75%;
+        top: 65%;
+        right: 100%;
+        bottom: 100%;
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            for level in root.levels: VerticalLevelMeter {
+                value: level;
+                peak: min(1, level + 0.12);
+            }
+        }
+    }
+}
+
+// A panel's own window, opened when the panel is undocked.
+export component GalleryPanelWindow inherits DockWindow {
+    GalleryPanels {}
+}

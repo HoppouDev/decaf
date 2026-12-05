@@ -1,0 +1,41 @@
+import { Theme } from "../theme.slint";
+
+// A property label on the left with its widget on the right.
+export component PropRow inherits HorizontalLayout {
+    in property <string> label;
+    // A short name for the property, set in a column of
+    // its own after the label. It stays whole when the label is cut short.
+    in property <string> symbol;
+    in property <bool> enabled: true;
+
+    spacing: Theme.label-spacing;
+    min-height: Theme.row-height;
+
+    if root.label != "" || root.symbol != "": HorizontalLayout {
+        width: 40%;
+        spacing: Theme.label-spacing;
+
+        Text {
+            text: root.label;
+            horizontal-stretch: 1;
+            color: root.enabled ? Theme.subtext0 : Theme.overlay0;
+            font-family: Theme.font-family;
+            font-size: Theme.font-size;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if root.symbol != "": Text {
+            text: root.symbol;
+            // Four characters of the monospaced face, the longest symbol.
+            width: 4 * 0.6 * Theme.mono-font-size;
+            color: root.enabled ? Theme.overlay2 : Theme.overlay0;
+            font-family: Theme.mono-font-family;
+            font-size: Theme.mono-font-size;
+            vertical-alignment: center;
+        }
+    }
+
+    @children
+}

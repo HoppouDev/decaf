@@ -2,7 +2,7 @@
   "lsp": {
     "slint": {
       "binary": {
-        "arguments": ["-Ldecaf=crates/decaf_ui/ui"],
+        "arguments": ["-Ldecaf=crates/decaf_ui/ui", "-Llucide=target/slint-libraries/lucide.slint"],
       },
     },
   },

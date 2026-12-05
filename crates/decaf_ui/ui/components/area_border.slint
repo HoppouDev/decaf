@@ -1,0 +1,45 @@
+import { Theme } from "../theme.slint";
+import { PixelFrame } from "pixel_frame.slint";
+
+// The border between two areas, which resizes them when dragged. `sideways` is
+// true for areas side by side, so the border is dragged sideways.
+export component AreaBorder inherits Rectangle {
+    in property <bool> sideways;
+    callback dragged(length);
+
+    property <length> press;
+    property <bool> dragging;
+    // How far the pointer is caught past each side of the border.
+    property <length> grab: 4px;
+
+    PixelFrame {
+        radius: 0px;
+        fill: touch.has-hover || touch.pressed ? Theme.surface1 : transparent;
+    }
+
+    // The gap between areas is only a few pixels, so the border also catches
+    // the pointer a little way into the areas on either side.
+    touch := TouchArea {
+        x: root.sideways ? -root.grab : 0px;
+        y: root.sideways ? 0px : -root.grab;
+        width: root.width + (root.sideways ? 2 * root.grab : 0px);
+        height: root.height + (root.sideways ? 0px : 2 * root.grab);
+        mouse-cursor: root.sideways ? ew-resize : ns-resize;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.dragging = true;
+                root.press = root.sideways ? self.mouse-x : self.mouse-y;
+            }
+            if (event.kind == PointerEventKind.cancel
+                || (event.button == PointerEventButton.left && event.kind == PointerEventKind.up)) {
+                root.dragging = false;
+            }
+        }
+        moved => {
+            // The border moves with each step, so this is the step's size.
+            if (root.dragging) {
+                root.dragged((root.sideways ? self.mouse-x : self.mouse-y) - root.press);
+            }
+        }
+    }
+}

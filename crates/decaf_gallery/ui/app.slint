@@ -1,6 +1,13 @@
-import { Button } from "@decaf/components/button.slint";
-import { Catppuccin } from "@decaf/palette.slint";
-import { VerticalBox, HorizontalBox, ScrollView } from "std-widgets.slint";
+import { PixelFrame } from "@decaf/components/pixel_frame.slint";
+import { FramedWindow, IconSet, VerticalScrollView } from "@decaf/components.slint";
+import { Hint, Theme, ThemePalette } from "@decaf/theme.slint";
+import { ComponentsDemo } from "components_demo.slint";
+import { GalleryPanels, GalleryPanelWindow } from "dock_demo.slint";
+
+// Re-exported so the Rust side can bind the dock and frame, and open panel windows.
+export * from "@decaf/rust.slint";
+export { GalleryPanelWindow }
+import { Palette } from "std-widgets.slint";
 
 export struct PaletteRamp {
     name: string,
@@ -9,83 +16,124 @@ export struct PaletteRamp {
 
 export struct PaletteFlavor {
     name: string,
+    theme: ThemePalette,
     ramps: [PaletteRamp],
 }
 
-component FlavorPalette inherits VerticalLayout {
+component FlavorPalette inherits Rectangle {
     in property <PaletteFlavor> palette;
+    in property <bool> active;
 
-    spacing: 8px;
-    alignment: start;
-
-    Text {
-        text: root.palette.name;
-        font-size: 20px;
-        color: Catppuccin.mocha-50;
-        height: 32px;
+    PixelFrame {
+        fill: Theme.pane;
+        outline: root.active ? Theme.accent : Theme.pane-outline;
     }
 
-    for ramp in root.palette.ramps: HorizontalLayout {
-        height: 24px;
+    VerticalLayout {
+        padding: 8px;
         spacing: 8px;
+        alignment: start;
 
         Text {
-            text: ramp.name;
-            font-size: 12px;
-            color: Catppuccin.mocha-100;
-            width: 72px;
+            text: root.palette.name;
+            font-size: 20px;
+            color: Theme.text;
+            height: 32px;
         }
 
-        Image {
-            source: ramp.texture;
-            min-width: 164px;
-            horizontal-stretch: 1;
-            image-fit: fill;
-            image-rendering: smooth;
+        for ramp in root.palette.ramps: HorizontalLayout {
+            height: 22px;
+            spacing: 8px;
+
+            Text {
+                text: ramp.name;
+                font-size: 12px;
+                color: Theme.subtext1;
+                width: 72px;
+            }
+
+            Image {
+                source: ramp.texture;
+                min-width: 144px;
+                horizontal-stretch: 1;
+                image-fit: fill;
+                image-rendering: smooth;
+            }
         }
     }
 }
 
-export component MainWindow inherits Window {
+export component MainWindow inherits FramedWindow {
     in property <[PaletteFlavor]> palettes;
+    in-out property <int> page;
+    in-out property <int> palette-index: 3;
+
+    function apply-palette() {
+        if (root.palette-index >= 0 && root.palette-index < root.palettes.length) {
+            Theme.palette = root.palettes[root.palette-index].theme;
+            Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
+        }
+    }
+
+    changed palette-index => { root.apply-palette(); }
+
+    // The app's own title bar buttons.
+    title-buttons: [
+        { id: "dock", icon: IconSet.LayoutGrid, hint: "Show the dock", checked: root.page == 2 },
+        { id: "palette", icon: IconSet.Palette, hint: "Next palette" },
+    ];
+    title-button-clicked(id) => {
+        if (id == "dock") {
+            root.page = root.page == 2 ? 0 : 2;
+        } else if (id == "palette" && root.palettes.length > 0) {
+            root.palette-index = mod(root.palette-index + 1, root.palettes.length);
+        }
+    }
+    // Catppuccin's flavors, in the order the Rust side lists them.
+    title-segments: [
+        { id: "palette", options: ["Latte", "Frappé", "Macchiato", "Mocha"], current-index: root.palette-index },
+        { id: "page", options: ["Components", "Palettes", "Dock"], current-index: root.page },
+    ];
+    title-segment-selected(id, index) => {
+        if (id == "palette") {
+            root.palette-index = index;
+        } else if (id == "page") {
+            root.page = index;
+            Hint.text = "";
+        }
+    }
+    changed palettes => { root.apply-palette(); }
 
     title: "Decaf Gallery";
     preferred-width: 1360px;
     preferred-height: 640px;
-    min-width: 1100px;
-    min-height: 520px;
-    background: Catppuccin.mocha-850;
+    min-width: 480px;
+    min-height: 320px;
 
-    VerticalBox {
-        spacing: 16px;
+    // The pages fill the window, with 4px gaps like the dock's.
+    VerticalLayout {
+        if root.page == 0: VerticalScrollView {
+            viewport-background: Theme.crust;
+            content-height: demo.preferred-height;
 
-        HorizontalBox {
-            Text {
-                text: "Decaf Gallery";
-                font-size: 22px;
-                color: Catppuccin.mocha-50;
-            }
-
-            Rectangle { horizontal-stretch: 1; }
-
-            Button {
-                text: "Default";
-                width: 96px;
-                height: 32px;
-            }
+            demo := ComponentsDemo {}
         }
 
-        ScrollView {
-            content-width: self.visible-width;
+        if root.page == 1: VerticalScrollView {
+            viewport-background: Theme.crust;
+            content-height: flavors.preferred-height;
 
-            HorizontalBox {
-                spacing: 24px;
+            flavors := HorizontalLayout {
+                padding: Theme.inset;
+                spacing: Theme.inset;
 
-                for flavor in root.palettes: FlavorPalette {
+                for flavor[index] in root.palettes: FlavorPalette {
                     palette: flavor;
+                    active: root.palette-index == index;
                     horizontal-stretch: 1;
                 }
             }
         }
+        if root.page == 2: GalleryPanels { vertical-stretch: 1; }
     }
 }

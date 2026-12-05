@@ -1,0 +1,100 @@
+import { IconSet } from "@lucide";
+import { Theme } from "../../theme.slint";
+import { PixelFrame } from "../pixel_frame.slint";
+import { WindowButton } from "../window_button.slint";
+import { Dock, DockTile } from "dock.slint";
+import { DockTab } from "dock_tab.slint";
+
+// A panel of a DockArea: everything about it is declared here, and it
+// registers itself with the dock. Its children fill the body.
+//
+//     DockPanel { title: "Mixer"; left: 0%; top: 70%; right: 100%; bottom: 100%; Mixer {} }
+//
+// Its edges are where it docks the first time, as percentages of the area. If
+// that place is taken (or no edges are given) it splits the largest panel.
+// Its title is its tab, in a strip with the tabs of the panels it is grouped
+// with (see `DockTab`). Undocked, it opens in a window of its own (see
+// `bind_dock!`), where it shows without its tab strip, as the window has a
+// title bar.
+//
+// Panels are found again by `key`, which defaults to the title; set it when two
+// panels share a title or the title is translated.
+export component DockPanel inherits Rectangle {
+    in property <string> title;
+    in property <string> key: self.title;
+    in property <percent> left: 0%;
+    in property <percent> top: 0%;
+    in property <percent> right: 100%;
+    in property <percent> bottom: 100%;
+
+    property <int> index: -1;
+    property <DockTile> tile: Dock.tiles[root.index];
+    property <bool> bound: Dock.bound;
+
+    function register() {
+        if (Dock.bound && root.index < 0) {
+            root.index = Dock.register(root.key, root.title, root.left / 100%, root.top / 100%,
+                (root.right - root.left) / 100%, (root.bottom - root.top) / 100%);
+        }
+    }
+
+    // Panels made before the Rust side was bound register once it is.
+    init => { root.register(); }
+    changed bound => { root.register(); }
+
+    // Not in this window's dock, out in a window of its own, or a tab its
+    // group is not showing.
+    visible: root.index >= 0 && !root.tile.floating && root.tile.active;
+
+    x: root.tile.left * Dock.span-x + Dock.gap;
+    y: root.tile.top * Dock.span-y + Dock.gap;
+    width: root.tile.width * Dock.span-x - Dock.gap;
+    height: root.tile.height * Dock.span-y - Dock.gap;
+
+    PixelFrame {
+        fill: Theme.pane;
+        outline: Dock.panel-window ? transparent : Theme.pane-outline;
+        radius: Dock.panel-window ? 0px : Theme.radius;
+        clip-content: true;
+
+        VerticalLayout {
+            // The group's tab strip: this panel's tab and its group's others,
+            // in a bar like the window's title bar.
+            if !Dock.panel-window: Rectangle {
+                height: Theme.title-bar-height;
+                background: Theme.crust;
+
+                HorizontalLayout {
+                    padding-left: Theme.group-padding;
+                    padding-right: Theme.inset;
+                    padding-top: (Theme.title-bar-height - Theme.header-control-height) / 2;
+                    padding-bottom: self.padding-top;
+
+                    for tab[i] in Dock.tiles: HorizontalLayout {
+                        padding-right: tab.group == root.tile.group && !tab.floating ? Theme.control-gap : 0px;
+
+                        if tab.group == root.tile.group && !tab.floating: DockTab {
+                            index: i;
+                            tile: tab;
+                            area-origin-x: root.absolute-position.x - root.x;
+                            area-origin-y: root.absolute-position.y - root.y;
+                        }
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+
+                    WindowButton {
+                        icon: IconSet.PictureInPicture2;
+                        hint: "Open " + root.title + " in its own window";
+                        clicked => { Dock.undock(root.index); }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                padding: Theme.group-padding;
+                @children
+            }
+        }
+    }
+}

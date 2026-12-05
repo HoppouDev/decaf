@@ -1,0 +1,65 @@
+import { Hint, Theme } from "../../theme.slint";
+import { Dock, DockBorder } from "dock.slint";
+
+// A border between docked panels. Dragging it moves every panel edge on it,
+// freely; near another border it snaps onto it, and the two then move as one.
+// Ctrl drags only the stretch under the pointer, to split a border apart again.
+export component DockBorderHandle inherits Rectangle {
+    in property <int> index;
+    in property <DockBorder> border;
+    property <bool> active;
+    // The gap between panels, widened a little into the panels on either side.
+    property <length> reach: Dock.gap / 2 + 3px;
+    property <length> span-across: self.border.vertical ? Dock.span-x : Dock.span-y;
+    property <length> span-along: self.border.vertical ? Dock.span-y : Dock.span-x;
+    property <length> across: self.border.line * self.span-across + Dock.gap / 2 - self.reach;
+    property <length> along: self.border.start * self.span-along + Dock.gap;
+    property <length> thickness: 2 * self.reach;
+    property <length> length: (self.border.end - self.border.start) * self.span-along - Dock.gap;
+
+    x: self.border.vertical ? self.across : self.along;
+    y: self.border.vertical ? self.along : self.across;
+    width: self.border.vertical ? self.thickness : self.length;
+    height: self.border.vertical ? self.length : self.thickness;
+
+    // The whole border lights up, so it is clear what moves together.
+    Rectangle {
+        x: root.border.vertical ? (parent.width - self.width) / 2 : 0;
+        y: root.border.vertical ? 0 : (parent.height - self.height) / 2;
+        width: root.border.vertical ? max(2px, Dock.gap / 2) : parent.width;
+        height: root.border.vertical ? parent.height : max(2px, Dock.gap / 2);
+        border-radius: 1px;
+        background: root.active ? Theme.accent : touch.has-hover ? Theme.overlay0 : transparent;
+        animate background { duration: 80ms; }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.border.vertical ? ew-resize : ns-resize;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.active = true;
+                Dock.dragging = true;
+                Dock.begin-border-drag(root.index,
+                    ((root.border.vertical ? root.y + self.mouse-y : root.x + self.mouse-x) - Dock.gap / 2) / root.span-along,
+                    event.modifiers.control);
+            }
+            if (event.kind == PointerEventKind.cancel
+                || (event.button == PointerEventButton.left && event.kind == PointerEventKind.up)) {
+                root.active = false;
+                Dock.dragging = false;
+                Dock.end-border-drag();
+            }
+        }
+        moved => {
+            if (root.active) {
+                // Where the pointer is, as a fraction of the area.
+                Dock.drag-border(
+                    ((root.border.vertical ? root.x + self.mouse-x : root.y + self.mouse-y) - Dock.gap / 2) / root.span-across,
+                    Dock.snap-reach / root.span-across);
+            }
+        }
+        changed has-hover => {
+            Hint.text = self.has-hover ? "Drag to move this border. Hold Ctrl to move only this stretch." : "";
+        }
+    }
+}

@@ -1,0 +1,8 @@
+// Everything decaf's Rust side (`bind_dock!`, `bind_frame!`) reaches into.
+// Re-export it from the app's main .slint file, so `slint::include_modules!()`
+// generates it:
+//
+//     export * from "@decaf/rust.slint";
+export { Dock, DockBorder, DockRect, DockTile } from "components/dock/dock.slint";
+export { Frame, TitleButton, TitleSegments } from "components/frame/frame.slint";
+export { Theme, ThemePalette } from "theme.slint";

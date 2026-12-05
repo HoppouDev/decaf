@@ -1,0 +1,89 @@
+// Shared state of the dock: its tiles and borders, the area's size, the drop
+// preview while a panel is dragged, and the requests the Rust side
+// (`bind_dock!`) handles. Apps only re-export it; DockArea and DockPanel do the
+// rest.
+
+// A rectangle as fractions of the dock area (0 to 1).
+export struct DockRect {
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+}
+
+// The layout of one panel, found by the `key` it registered with. Its place
+// is a fraction of the area. Panels in one `group` share it and show as tabs,
+// the `active` one at a time. A floating panel is out in a window of its own,
+// and keeps its last place.
+export struct DockTile {
+    key: string,
+    title: string,
+    left: float,
+    top: float,
+    width: float,
+    height: float,
+    floating: bool,
+    group: int,
+    active: bool,
+}
+
+// A border between panels: a run of panel edges along one line, from `start`
+// to `end` along it. All three are fractions of the area.
+export struct DockBorder {
+    vertical: bool,
+    line: float,
+    start: float,
+    end: float,
+}
+
+// shortcut: one global means one dock per window; make it per-area if an app needs two.
+export global Dock {
+    in-out property <[DockTile]> tiles;
+    in-out property <[DockBorder]> borders;
+
+    // Set by the DockArea.
+    in-out property <length> area-width;
+    in-out property <length> area-height;
+    in-out property <length> gap;
+    in-out property <length> snap-reach: 10px;
+    in-out property <length> min-panel-width: 96px;
+    in-out property <length> min-panel-height: 64px;
+    // The length a fraction of 1 covers: panels sit in the area inside the
+    // outer gap, with a gap between each.
+    out property <length> span-x: self.area-width - self.gap;
+    out property <length> span-y: self.area-height - self.gap;
+    // True once the Rust side handles the callbacks below.
+    in-out property <bool> bound;
+    // Set in a panel's own window (a DockWindow), where the panel shows bare.
+    in-out property <bool> panel-window;
+
+    // Set by panels while they are dragged, and drawn by the DockArea.
+    in-out property <bool> dragging;
+    in-out property <bool> previewing;
+    in-out property <DockRect> preview;
+
+    // Adds the panel `key` on first sight, docked at the given place if free,
+    // and returns its index in `tiles`; -1 if this dock takes no new panels.
+    callback register(key: string, title: string, x: float, y: float, width: float, height: float) -> int;
+    // Where panel `index` lands if dropped with its top-left at `x`, `y` and
+    // the pointer at `pointer-x`, `pointer-y`; zero size if it cannot. Over
+    // the middle of a panel it joins its tabs, near an edge it splits it, and
+    // in free space its edges snap to others within `reach-x`, `reach-y`.
+    pure callback preview-drop(index: int, x: float, y: float, pointer-x: float, pointer-y: float,
+        reach-x: float, reach-y: float) -> DockRect;
+    // Drops it there.
+    callback drop-tile(index: int, x: float, y: float, pointer-x: float, pointer-y: float,
+        reach-x: float, reach-y: float);
+    // Shows panel `index`'s tab in its group.
+    callback activate(index: int);
+    // Opens panel `index` in a window of its own, and in that window puts it
+    // back into the main window.
+    callback undock(index: int);
+    callback dock(index: int);
+    // Starts dragging border `index`; with `split`, only the stretch around
+    // `at` along it.
+    callback begin-border-drag(index: int, at: float, split: bool);
+    // Drags it to `pos`, snapping onto other borders within `reach`.
+    callback drag-border(pos: float, reach: float);
+    callback end-border-drag();
+}

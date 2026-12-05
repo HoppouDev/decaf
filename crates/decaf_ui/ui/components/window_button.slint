@@ -1,0 +1,61 @@
+import { ActionFocus } from "action_focus.slint";
+import { Icon } from "@lucide";
+import { Hint, Theme } from "../theme.slint";
+import { ThemeIcon } from "theme_icon.slint";
+import { PixelFrame } from "pixel_frame.slint";
+
+// A button of the window's own title bar, such as minimize or close.
+export component WindowButton inherits Rectangle {
+    in property <Icon> icon;
+    in property <string> hint;
+    in property <bool> danger;
+    in property <length> icon-offset-x;
+    in property <length> icon-offset-y;
+    callback clicked();
+
+    // Wider than tall, as title bar buttons usually are.
+    property <length> button-width: self.height + 2 * Theme.inset;
+
+    width: root.button-width;
+    height: Theme.header-control-height;
+    PixelFrame {
+        fill: root.danger && touch.has-hover ? (touch.pressed ? Theme.red-pressed : Theme.red)
+            : touch.pressed ? Theme.surface2
+            : touch.has-hover ? Theme.surface1 : transparent;
+        outline: focus.has-focus ? Theme.accent : transparent;
+        animate fill { duration: 80ms; }
+    }
+
+    ThemeIcon {
+        icon: root.icon;
+        size: Theme.icon-size;
+        stroke: root.danger && touch.has-hover ? Theme.on-solid
+            : touch.has-hover ? Theme.text : Theme.subtext1;
+        x: (parent.width - self.width) / 2 + root.icon-offset-x;
+        y: (parent.height - self.height) / 2 + root.icon-offset-y;
+    }
+
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-enabled: true;
+    accessible-action-default => { if (true) { root.clicked(); } }
+    forward-focus: focus;
+
+    focus := ActionFocus {
+        enabled: true;
+        activated => { root.clicked(); }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            if (self.has-hover && root.hint != "") {
+                Hint.text = root.hint;
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
+        }
+    }
+}

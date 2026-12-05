@@ -1,0 +1,86 @@
+import { ActionFocus } from "action_focus.slint";
+import { Icon } from "@lucide";
+import { ThemeIcon } from "theme_icon.slint";
+import { PixelFrame } from "pixel_frame.slint";
+import { Hint, Theme } from "../theme.slint";
+
+// A small button with an optional icon, for toolbars.
+export component ToolButton inherits Rectangle {
+    in property <string> text;
+    in property <Icon> icon;
+    in property <bool> has-icon: root.icon.paths.length > 0;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    in property <string> hint;
+    // In a header over other content, which shows through the button too.
+    in property <bool> overlay;
+    callback clicked();
+
+    property <color> foreground: !root.enabled ? Theme.overlay0
+        : root.checked ? Theme.on-solid : Theme.header-foreground(touch.has-hover);
+
+    // Icon-only buttons are square.
+    min-width: self.height;
+    // As wide as its content, rather than sharing a row's spare room.
+    horizontal-stretch: 0;
+    height: Theme.header-control-height;
+    PixelFrame {
+        fill: root.checked && root.enabled
+            ? (touch.pressed ? Theme.accent-pressed : touch.has-hover ? Theme.accent-hover : Theme.accent)
+            : root.overlay ? Theme.overlay-fill(touch.has-hover, touch.pressed)
+            : Theme.header-fill(touch.has-hover, touch.pressed);
+        outline: focus.has-focus ? (root.checked ? Theme.on-solid : Theme.accent)
+            : root.checked && root.enabled ? transparent
+            : root.overlay ? Theme.overlay-outline(touch.has-hover, touch.pressed)
+            : Theme.header-outline(touch.has-hover, touch.pressed);
+    }
+
+    HorizontalLayout {
+        padding-left: root.text == "" ? 0px : Theme.control-padding;
+        padding-right: root.text == "" ? 0px : Theme.control-padding;
+        spacing: Theme.control-gap;
+        alignment: center;
+
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            ThemeIcon {
+                icon: root.icon;
+                size: Theme.icon-size;
+                stroke: root.foreground;
+            }
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.foreground;
+            font-family: Theme.font-family;
+            font-size: Theme.font-size;
+            vertical-alignment: center;
+        }
+    }
+
+    accessible-role: button;
+    accessible-label: root.text != "" ? root.text : root.hint;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    forward-focus: focus;
+
+    focus := ActionFocus {
+        enabled: root.enabled;
+        activated => { root.clicked(); }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+        changed has-hover => {
+            if (self.has-hover && root.hint != "") {
+                Hint.text = root.hint;
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
+        }
+    }
+}

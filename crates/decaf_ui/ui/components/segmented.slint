@@ -1,0 +1,81 @@
+import { ActionFocus } from "action_focus.slint";
+import { Hint, Theme } from "../theme.slint";
+import { PixelFrame } from "pixel_frame.slint";
+
+// Mutually exclusive buttons joined into one bar, for switching views or a mode.
+// The caller sets `current-index` in `selected`.
+export component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current-index;
+    // Spreads the buttons over the full width, for a mode at the top of a
+    // panel.
+    in property <bool> fill;
+    in property <string> hint;
+    callback selected(int);
+
+    height: root.fill ? Theme.row-height : Theme.header-control-height;
+    min-width: segments.min-width;
+    preferred-width: segments.preferred-width;
+    horizontal-stretch: root.fill ? 1 : 0;
+
+    PixelFrame {
+        fill: Theme.surface0-outline;
+        outline: Theme.surface0-outline;
+        clip-content: true;
+
+        segments := HorizontalLayout {
+            spacing: max(1phx, round(Theme.outline-width / 1phx) * 1phx);
+
+            for option[index] in root.options: Rectangle {
+                accessible-role: button;
+                accessible-label: option;
+                accessible-action-default => { if (index != root.current-index) { root.selected(index); } }
+                forward-focus: segment-focus;
+
+                horizontal-stretch: root.fill ? 1 : 0;
+                PixelFrame {
+                    radius: 0px;
+                    fill: index == root.current-index
+                        ? (seg-touch.pressed ? Theme.accent-pressed : seg-touch.has-hover ? Theme.accent-hover : Theme.accent)
+                        : Theme.control-background(true, seg-touch.has-hover);
+                    outline: segment-focus.has-focus
+                        ? (index == root.current-index ? Theme.on-solid : Theme.text)
+                        : transparent;
+                }
+
+                segment-focus := ActionFocus {
+                    activated => { if (index != root.current-index) { root.selected(index); } }
+                }
+
+                HorizontalLayout {
+                    padding-left: Theme.control-padding;
+                    padding-right: Theme.control-padding;
+                    Text {
+                        text: option;
+                        color: index == root.current-index ? Theme.on-solid : Theme.subtext1;
+                        font-family: Theme.font-family;
+                        font-size: Theme.font-size;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                seg-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if (index != root.current-index) {
+                            root.selected(index);
+                        }
+                    }
+                    changed has-hover => {
+                        if (self.has-hover && root.hint != "") {
+                            Hint.text = root.hint;
+                        } else if (!self.has-hover) {
+                            Hint.text = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

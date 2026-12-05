@@ -1,0 +1,33 @@
+import { Icon } from "@lucide";
+
+// A button an app adds to its FramedWindow's title bar, before the window's
+// own buttons. `id` tells the app which one was clicked; `checked` shows it as on.
+export struct TitleButton {
+    id: string,
+    icon: Icon,
+    hint: string,
+    checked: bool,
+}
+
+// A segmented control an app adds to its FramedWindow's title bar, after the
+// title. `id` tells the app which one was changed.
+export struct TitleSegments {
+    id: string,
+    options: [string],
+    current-index: int,
+}
+
+// The state of a FramedWindow that only the system knows, and the requests
+// the Rust side (`bind_frame!`) carries out. Apps only re-export it.
+export global Frame {
+    // Set from the system, which can change them without the frame's buttons.
+    in-out property <bool> maximized;
+    in-out property <bool> fullscreen;
+    // The transparent margin the frame's shadow is drawn in: only on Linux,
+    // where the patched winit lets the system ignore it.
+    in-out property <length> shadow-margin;
+
+    callback minimize();
+    callback toggle-maximized();
+    callback close();
+}

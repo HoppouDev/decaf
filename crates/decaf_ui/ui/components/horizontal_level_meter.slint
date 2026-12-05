@@ -1,0 +1,71 @@
+import { Theme } from "../theme.slint";
+import { PixelFrame } from "pixel_frame.slint";
+
+// A level meter, as a bar from 0 at the left to 1 at the right, with a
+// mark at the recent peak and a red cap when clipping is reported.
+export component HorizontalLevelMeter inherits Rectangle {
+    in property <float> value;
+    in property <float> peak;
+    // Where the bar turns yellow and red.
+    in property <float> warning: 0.7;
+    in property <float> danger: 0.9;
+    in property <bool> clipped;
+
+    accessible-role: progress-indicator;
+    accessible-value: root.level;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1;
+
+    property <float> level: max(0, min(1, root.value));
+    property <float> peak-level: max(0, min(1, root.peak));
+    property <color> normal-fill: Theme.green.mix(Theme.mantle, 0.75);
+    property <color> warning-fill: Theme.yellow.mix(Theme.mantle, 0.75);
+    property <color> danger-fill: Theme.red.mix(Theme.mantle, 0.75);
+    property <length> mark-width: max(1phx, round(2px / 1phx) * 1phx);
+    property <length> cap-width: max(1phx, round(4px / 1phx) * 1phx);
+
+    height: Theme.slider-track-width;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+
+    PixelFrame {
+        radius: Theme.small-radius;
+        fill: Theme.mantle;
+        outline: Theme.mantle-outline;
+        clip-content: true;
+
+        // The level reveals a fixed color scale.
+        Rectangle {
+            property <length> full-width: parent.width;
+            x: 0px;
+            y: 0px;
+            width: round(self.full-width * root.level / 1phx) * 1phx;
+            height: parent.height;
+            clip: true;
+
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.full-width;
+                height: parent.height;
+                background: @linear-gradient(90deg, root.normal-fill 0%, root.normal-fill root.warning * 100%, root.warning-fill root.warning * 100%, root.warning-fill root.danger * 100%, root.danger-fill root.danger * 100%, root.danger-fill 100%);
+            }
+        }
+
+        if root.peak-level > 0: Rectangle {
+            x: max(0px, round(parent.width * root.peak-level / 1phx) * 1phx - self.width);
+            y: 0px;
+            width: min(root.mark-width, parent.width);
+            height: parent.height;
+            background: root.peak-level >= root.danger ? Theme.red : Theme.text;
+        }
+
+        if root.clipped: Rectangle {
+            x: parent.width - self.width;
+            y: 0px;
+            width: min(root.cap-width, parent.width);
+            height: parent.height;
+            background: Theme.red;
+        }
+    }
+}

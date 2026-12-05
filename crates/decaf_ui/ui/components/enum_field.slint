@@ -1,0 +1,216 @@
+import { Icon, IconSet } from "@lucide";
+import { ThemeIcon } from "theme_icon.slint";
+import { Hint, Theme } from "../theme.slint";
+import { MenuFrame, MenuItem, MenuSeparator } from "menu.slint";
+import { PixelFrame } from "pixel_frame.slint";
+import { TextField } from "text_field.slint";
+import { VerticalScrollView } from "vertical_scroll_view.slint";
+
+export struct EnumOption {
+    label: string,
+    detail: string,
+    icon: Icon,
+    disabled: bool,
+}
+
+// A dropdown choosing one of several options.
+export component EnumField inherits Rectangle {
+    in property <[string]> options;
+    // Structured items take precedence when the model has entries.
+    in property <[EnumOption]> items;
+    in property <bool> searchable;
+    in property <string> search-placeholder: "Search options";
+    in property <string> accessible-name;
+    property <int> option-count: root.items.length > 0 ? root.items.length : root.options.length;
+    property <string> current-label: root.current-index >= 0 && root.current-index < root.option-count ? root.option-at(root.current-index).label : "";
+    accessible-value: root.current-label;
+    in property <int> default-index;
+    in property <bool> enabled: true;
+    in-out property <int> current-index;
+    callback selected(int);
+
+    pure function option-at(index: int) -> EnumOption {
+        return root.items.length > 0 ? root.items[index] : { label: root.options[index] };
+    }
+
+    pure function snap-pixel(value: length) -> length {
+        return round(value / 1phx) * 1phx;
+    }
+
+    function open-menu() {
+        focus.focus();
+        menu.show();
+    }
+
+    function apply(index: int) {
+        if (root.enabled && index >= 0 && index < root.option-count && index != root.current-index && !root.option-at(index).disabled) {
+            root.current-index = index;
+            root.selected(index);
+        }
+    }
+
+    horizontal-stretch: 1;
+    height: Theme.row-height;
+    PixelFrame {
+        fill: Theme.control-background(root.enabled, touch.has-hover);
+        outline: focus.has-focus ? Theme.accent : Theme.control-outline(root.enabled, touch.has-hover);
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.control-padding;
+        padding-right: Theme.control-gap;
+
+        Text {
+            text: root.current-label;
+            color: root.enabled ? Theme.text : Theme.overlay0;
+            font-family: Theme.font-family;
+            font-size: Theme.font-size;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            ThemeIcon {
+                icon: IconSet.ChevronDown;
+                size: Theme.chevron-size;
+                stroke: root.enabled ? Theme.overlay1 : Theme.overlay0;
+            }
+        }
+    }
+
+    accessible-role: combobox;
+    accessible-label: root.accessible-name;
+    accessible-enabled: root.enabled && root.option-count > 0;
+    accessible-expandable: true;
+    accessible-expanded: menu.is-open;
+    accessible-action-expand => { if (root.enabled && root.option-count > 0) { root.open-menu(); } }
+    forward-focus: focus;
+
+    focus := FocusScope {
+        width: 0px;
+        enabled: root.enabled && root.option-count > 0;
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                if (root.searchable || root.items.length > 0) {
+                    root.open-menu();
+                } else {
+                    root.apply(clamp(root.current-index + (event.text == Key.DownArrow ? 1 : -1), 0, root.option-count - 1));
+                }
+                return accept;
+            }
+            if (event.text == Key.Space || event.text == Key.Return) {
+                root.open-menu();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled && root.option-count > 0;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.open-menu();
+            }
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.apply(root.default-index);
+            }
+        }
+        changed has-hover => {
+            if (self.has-hover) {
+                Hint.text = "Click to choose, right click to reset";
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
+        }
+    }
+
+    menu := PopupWindow {
+        property <length> requested-width: root.searchable || root.items.length > 0 ? max(300px, root.width) : root.width;
+        x: root.snap-pixel(root.absolute-position.x) - root.absolute-position.x;
+        y: root.snap-pixel(root.absolute-position.y + root.height + Theme.control-gap) - root.absolute-position.y;
+        width: root.snap-pixel(root.absolute-position.x + self.requested-width) - root.snap-pixel(root.absolute-position.x);
+        preferred-height: frame.preferred-height;
+        close-policy: close-on-click-outside;
+        forward-focus: search;
+        property <string> query: root.searchable ? search.text.to-lowercase() : "";
+
+        FocusScope {
+            capture-key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    menu.close();
+                    return accept;
+                }
+                reject
+            }
+
+            frame := MenuFrame {
+                search := TextField {
+                    visible: root.searchable;
+                    enabled: root.searchable && root.enabled;
+                    height: root.searchable ? Theme.row-height : 0px;
+                    placeholder: root.search-placeholder;
+                    icon: IconSet.Search;
+                    clearable: true;
+                    edited => { results.scroll-to(0px); }
+                }
+
+                if root.searchable: MenuSeparator {}
+
+                if rows.preferred-height == 0px: Text {
+                    text: "No matches";
+                    height: Theme.row-height;
+                    color: Theme.subtext1;
+                    font-family: Theme.font-family;
+                    font-size: Theme.font-size;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                results := VerticalScrollView {
+                    visible: rows.preferred-height > 0px;
+                    viewport-background: Theme.mantle;
+                    edge-fade-height: 24px;
+                    reserve-scrollbar-gutter: rows.preferred-height > 7 * Theme.row-height;
+                    content-height: rows.preferred-height;
+                    height: rows.preferred-height == 0px ? 0px : min(rows.preferred-height, 7 * Theme.row-height);
+
+                    rows := VerticalLayout {
+                        alignment: start;
+                        for index in root.option-count: option-row := MenuItem {
+                            property <EnumOption> option: root.option-at(index);
+                            property <string> search-text: (self.option.label + " " + self.option.detail).to-lowercase();
+                            property <bool> matches: menu.query == "" || self.search-text.replace-all(menu.query, "") != self.search-text;
+                            visible: self.matches;
+                            height: self.matches ? Theme.row-height : 0px;
+                            enabled: root.enabled && self.matches && !self.option.disabled;
+                            text: self.option.label;
+                            detail: self.option.detail;
+                            icon: self.option.icon;
+                            current: index == root.current-index;
+                            clicked => {
+                                root.apply(index);
+                                menu.close();
+                            }
+
+                            // Move focus once the popup is active.
+                            if !root.searchable && option-row.current && option-row.enabled: Rectangle {
+                                Timer {
+                                    interval: 0ms;
+                                    running: true;
+                                    triggered => {
+                                        self.running = false;
+                                        option-row.focus();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

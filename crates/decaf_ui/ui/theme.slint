@@ -1,0 +1,166 @@
+import "fonts/IBM_Plex_Sans/IBMPlexSans-Regular.ttf";
+import "fonts/IBM_Plex_Sans/IBMPlexSans-SemiBold.ttf";
+import "fonts/IBM_Plex_Sans/IBMPlexSans-Bold.ttf";
+import "fonts/IBM_Plex_Mono/IBMPlexMono-Regular.ttf";
+
+import { Catppuccin } from "palette.slint";
+
+export struct ThemePalette {
+    dark: bool,
+    crust: color,
+    mantle: color,
+    base: color,
+    raised: color,
+    surface0: color,
+    surface1: color,
+    surface2: color,
+    overlay0: color,
+    overlay1: color,
+    overlay2: color,
+    subtext0: color,
+    subtext1: color,
+    text: color,
+    accent: color,
+    blue: color,
+    green: color,
+    yellow: color,
+    red: color,
+}
+
+export global Theme {
+    in-out property <ThemePalette> palette: {
+        dark: true,
+        crust: Catppuccin.mocha-975,
+        mantle: Catppuccin.mocha-925,
+        base: Catppuccin.mocha-850,
+        raised: Catppuccin.mocha-825,
+        surface0: Catppuccin.mocha-775,
+        surface1: Catppuccin.mocha-725,
+        surface2: Catppuccin.mocha-675,
+        overlay0: Catppuccin.mocha-475,
+        overlay1: Catppuccin.mocha-375,
+        overlay2: Catppuccin.mocha-300,
+        subtext0: Catppuccin.mocha-250,
+        subtext1: Catppuccin.mocha-150,
+        text: Catppuccin.mocha-50,
+        accent: #cba6f7,
+        blue: #89b4fa,
+        green: #a6e3a1,
+        yellow: #f9e2af,
+        red: #f38ba8,
+    };
+
+    in property <bool> dark: self.palette.dark;
+    in property <color> crust: self.palette.crust;
+    in property <color> mantle: self.palette.mantle;
+    in property <color> base: self.palette.base;
+    in property <color> raised: self.palette.raised;
+    in property <color> surface0: self.palette.surface0;
+    in property <color> surface1: self.palette.surface1;
+    in property <color> surface2: self.palette.surface2;
+    in property <color> overlay0: self.palette.overlay0;
+    in property <color> overlay1: self.palette.overlay1;
+    in property <color> overlay2: self.palette.overlay2;
+    in property <color> subtext0: self.palette.subtext0;
+    in property <color> subtext1: self.palette.subtext1;
+    in property <color> text: self.palette.text;
+    in property <color> accent: self.palette.accent;
+    in property <color> blue: self.palette.blue;
+    in property <color> green: self.palette.green;
+    in property <color> yellow: self.palette.yellow;
+    in property <color> red: self.palette.red;
+
+    in property <color> crust-outline: self.neutral-outline(self.crust);
+    in property <color> mantle-outline: self.neutral-outline(self.mantle);
+    in property <color> base-outline: self.neutral-outline(self.base);
+    in property <color> raised-outline: self.neutral-outline(self.raised);
+    in property <color> surface0-outline: self.neutral-outline(self.surface0);
+    in property <color> surface1-outline: self.neutral-outline(self.surface1);
+    in property <color> surface2-outline: self.neutral-outline(self.surface2);
+    in property <color> overlay0-outline: self.neutral-outline(self.overlay0);
+    in property <color> overlay1-outline: self.neutral-outline(self.overlay1);
+    in property <color> overlay2-outline: self.neutral-outline(self.overlay2);
+
+    out property <color> subtext0-outline: self.neutral-outline(self.subtext0);
+    out property <color> subtext1-outline: self.neutral-outline(self.subtext1);
+    out property <color> text-outline: self.neutral-outline(self.text);
+
+    in property <length> row-height: 28px;
+    in property <length> header-height: 30px;
+    in property <length> title-bar-height: 30px;
+    in property <length> window-radius: 8px;
+    in property <length> header-control-height: 24px;
+    in property <length> inset: 4px;
+    in property <length> control-gap: 4px;
+    in property <length> control-padding: 8px;
+    in property <length> control-spacing: 4px;
+    in property <length> group-padding: 8px;
+    in property <length> label-spacing: 8px;
+    in property <length> list-padding: 4px;
+    in property <length> list-gap: 4px;
+    in property <length> list-spacing: 4px;
+    in property <length> radius: 4px;
+    in property <length> small-radius: 3px;
+    in property <length> icon-size: 16px;
+    in property <length> chevron-size: 14px;
+    in property <length> outline-width: 1px;
+    in property <length> slider-track-width: 6px;
+    in property <length> slider-thumb-size: 14px;
+    in property <string> font-family: "IBM Plex Sans";
+    in property <length> font-size: 13px;
+    in property <length> small-font-size: 12px;
+    in property <string> mono-font-family: "IBM Plex Mono";
+    in property <length> mono-font-size: 13px;
+
+    // The fill and outline of panels, sections and other panes.
+    out property <color> pane: base;
+    out property <color> pane-outline: base-outline;
+    out property <color> message-outline: Catppuccin.neutral-outline(raised, dark, 2);
+    out property <color> on-solid: dark ? mantle : white;
+    out property <color> accent-hover: accent.mix(dark ? white : black, dark ? 0.84 : 0.93);
+    out property <color> accent-pressed: accent.mix(black, 0.85);
+    out property <color> red-hover: red.mix(dark ? white : black, dark ? 0.84 : 0.93);
+    out property <color> red-pressed: red.mix(black, 0.85);
+
+    public pure function neutral-outline(shade: color) -> color {
+        // Light outlines darken toward crust, which is darker than the panels
+        // they edge, so they need a larger step to read against it.
+        Catppuccin.neutral-outline(shade, dark, 3)
+    }
+
+    public pure function tinted-control(tone: color, hovered: bool, pressed: bool) -> color {
+        surface0.mix(tone, pressed ? 0.82 : hovered ? 0.64 : 0.74)
+    }
+
+    public pure function header-fill(hovered: bool, pressed: bool) -> color {
+        pressed ? surface1 : hovered ? surface0 : transparent
+    }
+
+    public pure function header-outline(hovered: bool, pressed: bool) -> color {
+        hovered && !pressed ? surface0-outline : transparent
+    }
+
+    public pure function header-foreground(hovered: bool) -> color {
+        hovered ? text : subtext1
+    }
+
+    public pure function overlay-fill(hovered: bool, pressed: bool) -> color {
+        text.with-alpha(pressed ? 0.22 : hovered ? 0.12 : 0)
+    }
+
+    public pure function overlay-outline(hovered: bool, pressed: bool) -> color {
+        text.with-alpha(hovered && !pressed ? 0.16 : 0)
+    }
+
+    public pure function control-background(enabled: bool, hovered: bool) -> color {
+        !enabled ? mantle : hovered ? surface1 : surface0
+    }
+
+    public pure function control-outline(enabled: bool, hovered: bool) -> color {
+        enabled && hovered ? surface1-outline : enabled ? surface0-outline : mantle-outline
+    }
+}
+
+export global Hint {
+    in-out property <string> text;
+}

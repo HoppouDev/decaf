@@ -1,0 +1,58 @@
+import { Theme } from "../../theme.slint";
+import { PixelFrame } from "../pixel_frame.slint";
+import { Dock } from "dock.slint";
+import { DockBorderHandle } from "dock_border.slint";
+
+// The space panels dock into. Its children are DockPanels, each declaring its
+// own title, default place and content:
+//
+//     DockArea {
+//         DockPanel { title: "Mixer"; left: 0%; top: 70%; right: 100%; bottom: 100%; Mixer {} }
+//     }
+export component DockArea inherits Rectangle {
+    // The space between panels, and around the outside.
+    in property <length> gap: Theme.inset;
+    // How near edges must come to snap together.
+    in property <length> snap-reach: 10px;
+    // The smallest a docked panel can be squashed.
+    in property <length> min-panel-width: 96px;
+    in property <length> min-panel-height: 64px;
+
+    function publish() {
+        Dock.area-width = root.width;
+        Dock.area-height = root.height;
+        Dock.gap = root.gap;
+        Dock.snap-reach = root.snap-reach;
+        Dock.min-panel-width = root.min-panel-width;
+        Dock.min-panel-height = root.min-panel-height;
+    }
+
+    init => { root.publish(); }
+    changed width => { root.publish(); }
+    changed height => { root.publish(); }
+    changed gap => { root.publish(); }
+    changed snap-reach => { root.publish(); }
+    changed min-panel-width => { root.publish(); }
+    changed min-panel-height => { root.publish(); }
+
+    clip: true;
+
+    @children
+
+    for border[index] in Dock.borders: DockBorderHandle {
+        index: index;
+        border: border;
+    }
+
+    if Dock.previewing: PixelFrame {
+        property <bool> valid: Dock.preview.width > 0;
+        property <color> tone: self.valid ? Theme.accent : Theme.red;
+        x: Dock.preview.x * Dock.span-x + root.gap;
+        y: Dock.preview.y * Dock.span-y + root.gap;
+        width: Dock.preview.width * Dock.span-x - root.gap;
+        height: Dock.preview.height * Dock.span-y - root.gap;
+        visible: self.valid;
+        fill: self.tone.with-alpha(0.14);
+        outline: self.tone;
+    }
+}

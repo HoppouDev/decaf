@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/decaf_*"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +14,11 @@ anyhow = "1.0.104"
 catppuccin = "2.8.0"
 decaf_palette = { path = "crates/decaf_palette" }
 decaf_ui = { path = "crates/decaf_ui" }
+lucide-slint = "1.82.0"
 palette = "0.7.7"
 slint = "1.18.1"
 slint-build = "1.18.1"
+
+# Vendored crates, see vendor/README.md.
+[patch.crates-io]
+winit = { path = "vendor/winit" }

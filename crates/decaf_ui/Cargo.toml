@@ -6,9 +6,14 @@ license.workspace = true
 categories.workspace = true
 links = "decaf"
 
+[features]
+dev = ["slint/live-preview"]
+
 [dependencies]
 catppuccin.workspace = true
-slint.workspace = true
+# For the window frame: winit's window attributes and events.
+slint = { workspace = true, features = ["unstable-winit-030"] }
 
 [build-dependencies]
+lucide-slint.workspace = true
 slint-build.workspace = true

@@ -1,29 +1,107 @@
-import { Catppuccin } from "../palette.slint";
+import { ActionFocus } from "action_focus.slint";
+import { Icon } from "@lucide";
+import { ThemeIcon } from "theme_icon.slint";
+import { PixelFrame } from "pixel_frame.slint";
+import { Hint, Theme } from "../theme.slint";
 
 export enum ButtonVariant { default, outline, ghost, destructive, secondary, link }
 
 export enum ButtonSize { default, xs, sm, lg, icon, icon-xs, icon-sm, icon-lg }
 
+// A push button for an action, framed like the other controls.
 export component Button inherits Rectangle {
     in property <string> text;
-    callback clicked;
+    in property <Icon> icon;
+    in property <bool> has-icon: root.icon.paths.length > 0;
+    in property <bool> primary;
+    in property <ButtonVariant> variant;
+    in property <ButtonSize> size;
+    // For an action that cannot easily be undone: red, and filled like a
+    // primary button while it is enabled.
+    in property <bool> destructive: root.variant == ButtonVariant.destructive;
+    in property <bool> enabled: true;
+    in property <string> hint;
+    callback clicked();
 
-    property <bool> hovered: touch.has-hover;
-    property <bool> pressed: touch.pressed;
+    out property <bool> hovered: touch.has-hover;
+    out property <bool> pressed: root.enabled && touch.pressed;
+    property <bool> quiet: root.variant == ButtonVariant.ghost || root.variant == ButtonVariant.link;
+    property <bool> filled: root.primary || root.destructive;
+    property <bool> square: root.size == ButtonSize.icon || root.size == ButtonSize.icon-xs
+        || root.size == ButtonSize.icon-sm || root.size == ButtonSize.icon-lg;
+    property <color> fill: root.destructive
+        ? (root.pressed ? Theme.red-pressed : root.hovered ? Theme.red-hover : Theme.red)
+        : (root.pressed ? Theme.accent-pressed : root.hovered ? Theme.accent-hover : Theme.accent);
+    property <color> foreground: !root.enabled ? Theme.overlay0
+        : root.filled ? Theme.on-solid
+        : root.variant == ButtonVariant.link ? Theme.accent : Theme.text;
 
-    background: Catppuccin.mocha-200;
+    min-width: root.square ? max(root.height, content.preferred-width) : content.preferred-width;
+    height: root.size == ButtonSize.xs || root.size == ButtonSize.icon-xs ? 20px
+        : root.size == ButtonSize.sm || root.size == ButtonSize.icon-sm ? 24px
+        : root.size == ButtonSize.lg || root.size == ButtonSize.icon-lg ? 36px
+        : Theme.row-height;
+    PixelFrame {
+        fill: !root.enabled ? Theme.mantle
+            : root.filled ? root.fill
+            : touch.pressed ? Theme.surface2
+            : root.quiet || root.variant == ButtonVariant.outline
+            ? (touch.has-hover ? Theme.surface1 : transparent)
+            : root.variant == ButtonVariant.secondary ? (touch.has-hover ? Theme.surface2 : Theme.surface1)
+            : Theme.control-background(true, touch.has-hover);
+        outline: focus.has-focus ? (root.filled ? Theme.on-solid : Theme.accent)
+            : root.quiet || (root.filled && root.enabled) ? transparent
+            : Theme.control-outline(root.enabled, touch.has-hover);
+    }
 
-    HorizontalLayout {
-        Text {
+    content := HorizontalLayout {
+        padding-left: root.square && root.text == "" ? 0px : Theme.control-padding;
+        padding-right: self.padding-left;
+        spacing: Theme.control-gap;
+        alignment: center;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+
+            ThemeIcon {
+                icon: root.icon;
+                size: Theme.icon-size;
+                stroke: root.foreground;
+            }
+        }
+        if root.text != "": Text {
             text: root.text;
-            color: Catppuccin.mocha-950;
+            color: root.foreground;
+            font-family: Theme.font-family;
+            font-size: Theme.font-size;
+            vertical-alignment: center;
         }
     }
 
+    // Enabled even when the button is not, so its hint can say why.
+    accessible-role: button;
+    accessible-label: root.text != "" ? root.text : root.hint;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    forward-focus: focus;
+
+    focus := ActionFocus {
+        enabled: root.enabled;
+        activated => { root.clicked(); }
+    }
+
     touch := TouchArea {
-        mouse-cursor: MouseCursor.pointer;
+        mouse-cursor: root.enabled ? pointer : default;
         clicked => {
-            root.clicked();
+            if (root.enabled) {
+                root.clicked();
+            }
+        }
+        changed has-hover => {
+            if (self.has-hover && root.hint != "") {
+                Hint.text = root.hint;
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
         }
     }
 }

@@ -1,0 +1,146 @@
+import { ActionFocus } from "action_focus.slint";
+import { PixelFrame } from "pixel_frame.slint";
+import { IconSet } from "@lucide";
+import { ThemeIcon } from "theme_icon.slint";
+import { Hint, Theme } from "../theme.slint";
+import { CheckBox } from "check_box.slint";
+
+// A collapsible group of properties, with a disclosure arrow in its header.
+export component Section inherits Rectangle {
+    in property <string> title;
+    in-out property <bool> expanded: true;
+    in property <bool> checkable;
+    in property <bool> default-checked;
+    in property <bool> check-enabled: true;
+    // Shown for the checkbox, explaining why it is off when it cannot be
+    // changed.
+    in property <string> check-hint;
+    // A panel that is only a switch has nothing to expand.
+    in property <bool> has-body: true;
+    in-out property <bool> checked;
+    callback toggled(bool);
+
+    function apply(on: bool) {
+        if (root.check-enabled && on != root.checked) {
+            root.checked = on;
+            root.toggled(on);
+        }
+    }
+
+    PixelFrame {
+        fill: Theme.pane;
+        outline: Theme.pane-outline;
+    }
+
+    VerticalLayout {
+        Rectangle {
+            height: Theme.header-height;
+            PixelFrame {
+                fill: root.has-body ? Theme.header-fill(header-touch.has-hover, header-touch.pressed) : transparent;
+                outline: header-focus.has-focus ? Theme.accent : root.has-body ? Theme.header-outline(header-touch.has-hover, header-touch.pressed) : transparent;
+            }
+
+            accessible-role: button;
+            accessible-label: root.title;
+            accessible-expanded: root.expanded;
+            accessible-enabled: root.has-body;
+            accessible-action-default => { if (root.has-body) { root.expanded = !root.expanded; } }
+            forward-focus: header-focus;
+
+            header-focus := ActionFocus {
+                enabled: root.has-body;
+                activated => { root.expanded = !root.expanded; }
+            }
+
+            // Under the checkbox, so a click on the box only toggles it.
+            header-touch := TouchArea {
+                enabled: root.has-body;
+                clicked => {
+                    root.expanded = !root.expanded;
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.inset;
+                spacing: Theme.control-gap;
+                Rectangle {
+                    width: Theme.chevron-size;
+                    if root.has-body: ThemeIcon {
+                        icon: root.expanded ? IconSet.ChevronDown : IconSet.ChevronRight;
+                        size: Theme.chevron-size;
+                        stroke: Theme.header-foreground(header-touch.has-hover);
+                    }
+                }
+
+                if root.checkable: Rectangle {
+                    width: Theme.icon-size + Theme.control-gap;
+                    CheckBox {
+                        checked: root.checked;
+                        enabled: root.check-enabled;
+                        hovered: check-touch.has-hover;
+                    }
+
+                    accessible-role: checkbox;
+                    accessible-label: root.title;
+                    accessible-checked: root.checked;
+                    accessible-enabled: root.check-enabled;
+                    accessible-action-default => { root.apply(!root.checked); }
+                    forward-focus: check-focus;
+
+                    PixelFrame {
+                        radius: 0px;
+                        outline: check-focus.has-focus ? Theme.accent : transparent;
+                    }
+
+                    check-focus := ActionFocus {
+                        enabled: root.check-enabled;
+                        activated => { root.apply(!root.checked); }
+                    }
+
+                    check-touch := TouchArea {
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                                root.apply(!root.checked);
+                            }
+                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                                root.apply(root.default-checked);
+                            }
+                        }
+                        changed has-hover => {
+                            if (self.has-hover) {
+                                Hint.text = root.check-hint != "" ? root.check-hint : "Click to toggle, right click to reset";
+                            } else if (!self.has-hover) {
+                                Hint.text = "";
+                            }
+                        }
+                    }
+                }
+                Text {
+                    text: root.title;
+                    color: Theme.text;
+                    font-family: Theme.font-family;
+                    font-size: Theme.font-size;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        body := Rectangle {
+            clip: true;
+            height: root.expanded && root.has-body ? content.preferred-height : 0px;
+            content := VerticalLayout {
+                y: 0;
+                width: parent.width;
+                height: self.preferred-height;
+                padding-left: Theme.group-padding;
+                padding-right: Theme.group-padding;
+                padding-top: Theme.group-padding;
+                padding-bottom: Theme.group-padding;
+                spacing: Theme.control-spacing;
+                @children
+            }
+        }
+    }
+}

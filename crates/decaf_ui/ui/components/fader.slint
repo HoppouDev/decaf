@@ -1,0 +1,200 @@
+import { Hint, Theme } from "../theme.slint";
+import { PixelFrame } from "pixel_frame.slint";
+
+// A vertical fader for a numeric value, with a tick every `tick-step` and a
+// longer one at `detent`, where dragging snaps to.
+export component Fader inherits Rectangle {
+    in property <string> accessible-name;
+    in property <float> minimum: -48;
+    in property <float> maximum: 48;
+    in property <float> default-value;
+    in property <bool> enabled: true;
+    // The value marked by the longest tick and snapped to while dragging.
+    in property <float> detent: 0;
+    in property <float> tick-step: 6;
+    // How much a notch of the scroll wheel changes the value.
+    in property <float> scroll-step: 0.5;
+    in-out property <float> value;
+    callback edited(float);
+
+    property <length> thumb-height: 26px;
+    property <length> thumb-width: 18px;
+    property <length> track-width: 4px;
+    // From the top of the thumb's travel to its bottom.
+    property <length> travel: max(1px, root.height - root.thumb-height);
+    property <float> span: root.maximum - root.minimum;
+    property <float> press-value;
+    property <length> press-y;
+    // Shift moves the value ten times more finely.
+    property <bool> fine;
+    property <bool> dragging;
+
+    // The y of the centre of the thumb at `v`.
+    pure function y-of(v: float) -> length {
+        root.thumb-height / 2 + root.travel * (1 - clamp((v - root.minimum) / max(0.000001, root.span), 0, 1))
+    }
+
+    pure function snap-y(y: length) -> length {
+        round((root.absolute-position.y + y) / 1phx) * 1phx - root.absolute-position.y
+    }
+
+    pure function snap-x(x: length) -> length {
+        round((root.absolute-position.x + x) / 1phx) * 1phx - root.absolute-position.x
+    }
+
+    function apply(v: float) {
+        if (!root.enabled) {
+            return;
+        }
+        let clamped = max(root.minimum, min(root.maximum, round(v * 100) / 100));
+        if (clamped != root.value) {
+            root.value = clamped;
+            root.edited(clamped);
+        }
+    }
+
+    // A new reference point, so switching to or from fine dragging carries
+    // on from where the thumb is instead of jumping.
+    function rebase() {
+        root.press-value = root.value;
+        root.press-y = touch.mouse-y;
+    }
+
+    accessible-role: slider;
+    accessible-label: root.accessible-name;
+    accessible-enabled: root.enabled;
+    accessible-value: root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-action-increment => { root.apply(root.value + root.scroll-step); }
+    accessible-action-decrement => { root.apply(root.value - root.scroll-step); }
+    forward-focus: focus;
+
+    focus := FocusScope {
+        width: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.apply(root.value + (event.text == Key.UpArrow ? root.scroll-step : -root.scroll-step));
+                return accept;
+            }
+            reject
+        }
+    }
+
+    min-height: 40px;
+    preferred-height: 160px;
+    width: root.thumb-width + 12px;
+    vertical-stretch: 1;
+
+    for i in (root.tick-step > 0 && root.span > 0 ? min(201, floor(root.span / root.tick-step) + 1) : 0): PixelFrame {
+        property <float> tick: root.minimum + i * root.tick-step;
+        property <bool> major: abs(self.tick - root.detent) < 0.001;
+        x: major ? 0px : 3px;
+        y: root.y-of(self.tick) - self.height / 2;
+        width: parent.width - 2 * self.x;
+        height: 1phx;
+        radius: 0px;
+        fill: Theme.base-outline;
+    }
+
+    track := Rectangle {
+        x: root.snap-x((root.width - self.width) / 2);
+        y: root.snap-y(root.thumb-height / 2);
+        width: round(root.track-width / 1phx) * 1phx;
+        height: root.snap-y(root.thumb-height / 2 + root.travel) - self.y;
+        border-radius: self.width / 2;
+        // Light crust is paler than the ticks, so a light track takes a shade darker than them.
+        background: Theme.dark ? Theme.crust : Theme.overlay0;
+        border-color: Theme.dark ? Theme.raised-outline : Theme.overlay0-outline;
+        border-width: max(1phx, round(Theme.outline-width / 1phx) * 1phx);
+    }
+
+    Rectangle {
+        property <length> from: root.snap-y(root.y-of(root.detent));
+        property <length> to: root.snap-y(root.y-of(root.value));
+        x: track.x;
+        y: min(self.from, self.to);
+        width: track.width;
+        height: abs(self.to - self.from);
+        border-radius: self.width / 2;
+        background: root.enabled ? Theme.accent : Theme.surface2;
+    }
+
+    Rectangle {
+        x: root.snap-x((root.width - self.width) / 2);
+        y: root.snap-y(root.y-of(root.value) - self.height / 2);
+        width: round(root.thumb-width / 1phx) * 1phx;
+        height: round(root.thumb-height / 1phx) * 1phx;
+        border-radius: round(Theme.small-radius / 1phx) * 1phx;
+        background: !root.enabled ? Theme.mantle
+            : root.dragging ? Theme.surface2
+            : Theme.control-background(true, touch.has-hover);
+        border-color: focus.has-focus ? Theme.accent
+            : root.dragging ? Theme.surface2-outline
+            : Theme.control-outline(root.enabled, touch.has-hover);
+        border-width: max(1phx, round(Theme.outline-width / 1phx) * 1phx);
+        drop-shadow-blur: root.enabled ? 3px : 0px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: Theme.crust.with-alpha(0.6);
+
+        Rectangle {
+            x: round(3px / 1phx) * 1phx;
+            y: round((parent.height - self.height) / (2 * 1phx)) * 1phx;
+            width: parent.width - 2 * self.x;
+            height: round(2px / 1phx) * 1phx;
+            background: root.enabled ? Theme.text : Theme.overlay0;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: self.has-hover || root.dragging ? ns-resize : default;
+        pointer-event(event) => {
+            if (event.modifiers.shift != root.fine) {
+                root.fine = event.modifiers.shift;
+                root.rebase();
+            }
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.dragging = true;
+                root.rebase();
+            }
+            // A drag also ends when the window takes the pointer away.
+            if (event.kind == PointerEventKind.cancel
+                || (event.button == PointerEventButton.left && event.kind == PointerEventKind.up)) {
+                root.dragging = false;
+            }
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
+                root.apply(root.default-value);
+            }
+        }
+        moved => {
+            if (!root.dragging) {
+                return;
+            }
+            let moved = (root.press-y - self.mouse-y) / root.travel * root.span * (root.fine ? 0.1 : 1);
+            let wanted = root.press-value + moved;
+            // Within a few pixels of the detent the value rests on it.
+            let snap = 4px / root.travel * root.span;
+            root.apply(!root.fine && abs(wanted - root.detent) < snap ? root.detent : wanted);
+        }
+        double-clicked => {
+            root.apply(root.default-value);
+        }
+        scroll-event(event) => {
+            if (event.delta-y == 0) {
+                return reject;
+            }
+            let step = root.scroll-step * (event.modifiers.shift ? 0.2 : 1);
+            root.apply(root.value + (event.delta-y > 0 ? step : -step));
+            accept
+        }
+        changed has-hover => {
+            if (self.has-hover) {
+                Hint.text = "Drag to change, add Shift for fine steps, scroll to nudge, double or right click to reset";
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
+        }
+    }
+}

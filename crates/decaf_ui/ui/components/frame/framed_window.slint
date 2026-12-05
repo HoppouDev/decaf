@@ -1,0 +1,176 @@
+import { IconSet } from "@lucide";
+import { Theme } from "../../theme.slint";
+import { ToolButton } from "../tool_button.slint";
+import { WindowButton } from "../window_button.slint";
+import { Segmented } from "../segmented.slint";
+import { Frame, TitleButton, TitleSegments } from "frame.slint";
+
+// A window with decaf's own frame in place of the system's: a title bar
+// showing the window's `title`, which moves the window when dragged and
+// maximizes or restores it when double clicked, and its buttons. Its
+// children fill the space below. Inherit it instead of `Window`:
+//
+//     export component MainWindow inherits FramedWindow { title: "My App"; ... }
+//
+// The app's own title bar buttons are data, since the children are the
+// content:
+//
+//     title-buttons: [{ id: "settings", icon: IconSet.Settings, hint: "Settings" }];
+//     title-button-clicked(id) => { if (id == "settings") { ... } }
+//
+// So are segmented controls after the title, such as a view switcher:
+//
+//     title-segments: [{ id: "view", options: ["Edit", "Mix"], current-index: root.view }];
+//     title-segment-selected(id, index) => { if (id == "view") { root.view = index; } }
+//
+// While the window floats it has rounded corners, an outline and a shadow
+// (drawn in a transparent margin on Linux; the system's elsewhere). Filling
+// the screen it has none, so nothing behind it shows at the screen's edges.
+// On macOS the system's own buttons sit at the left of the title bar.
+export component FramedWindow inherits Window {
+    in property <[TitleButton]> title-buttons;
+    callback title-button-clicked(id: string);
+    in property <[TitleSegments]> title-segments;
+    callback title-segment-selected(id: string, index: int);
+
+    property <bool> mac: Platform.os == OperatingSystemType.macos;
+    property <bool> floating: !Frame.maximized && !Frame.fullscreen;
+    property <length> margin: Frame.shadow-margin;
+    property <bool> drawn-shadow: root.floating && root.margin > 0;
+    property <length> radius: root.drawn-shadow ? Theme.window-radius : 0px;
+
+    // macOS keeps the system's frame, made transparent over this one.
+    no-frame: !root.mac;
+    background: transparent;
+    resize-border-width: root.floating ? root.margin + Theme.inset : 0px;
+    default-font-family: Theme.font-family;
+
+    // The window's shape, casting the shadow, under the title bar and content.
+    if root.drawn-shadow: Rectangle {
+        x: root.margin;
+        y: root.margin;
+        width: parent.width - 2 * root.margin;
+        height: parent.height - 2 * root.margin;
+        border-radius: root.radius;
+        background: Theme.crust;
+        drop-shadow-blur: 14px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #00000090;
+    }
+
+    VerticalLayout {
+        padding: root.margin;
+
+        Rectangle {
+            height: Theme.title-bar-height;
+            background: Theme.crust;
+            border-top-left-radius: root.radius;
+            border-top-right-radius: root.radius;
+
+            WindowMoveArea {
+                // Under the buttons, which take their own clicks.
+                TouchArea {
+                    double-clicked => { Frame.toggle-maximized(); }
+                }
+            }
+
+            HorizontalLayout {
+                // Room for the system's buttons on macOS.
+                padding-left: root.mac ? 76px : Theme.group-padding;
+                padding-right: Theme.inset;
+                spacing: Theme.control-spacing;
+
+                Text {
+                    text: root.title;
+                    color: Theme.subtext1;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if root.title-segments.length > 0: VerticalLayout {
+                    alignment: center;
+
+                    HorizontalLayout {
+                        padding-left: Theme.group-padding;
+                        spacing: Theme.control-spacing;
+
+                        for segments in root.title-segments: Segmented {
+                            options: segments.options;
+                            current-index: segments.current-index;
+                            selected(index) => { root.title-segment-selected(segments.id, index); }
+                        }
+                    }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                if root.title-buttons.length > 0: VerticalLayout {
+                    alignment: center;
+
+                    HorizontalLayout {
+                        spacing: Theme.control-spacing;
+
+                        for button in root.title-buttons: ToolButton {
+                            icon: button.icon;
+                            hint: button.hint;
+                            checked: button.checked;
+                            clicked => { root.title-button-clicked(button.id); }
+                        }
+                    }
+                }
+
+                if !root.mac: VerticalLayout {
+                    alignment: center;
+
+                    HorizontalLayout {
+                        spacing: Theme.control-spacing;
+
+                        WindowButton {
+                            icon: IconSet.Minus;
+                            hint: "Minimize the window";
+                            icon-offset-y: -0.5px;
+                            clicked => { Frame.minimize(); }
+                        }
+
+                        WindowButton {
+                            icon: Frame.maximized ? IconSet.Minimize2 : IconSet.Maximize2;
+                            hint: Frame.maximized ? "Restore the window" : "Maximize the window";
+                            clicked => { Frame.toggle-maximized(); }
+                        }
+
+                        WindowButton {
+                            icon: IconSet.X;
+                            danger: true;
+                            hint: "Close " + root.title;
+                            clicked => { Frame.close(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.crust;
+            border-bottom-left-radius: root.radius;
+            border-bottom-right-radius: root.radius;
+            clip: true;
+
+            VerticalLayout {
+                @children
+            }
+        }
+    }
+
+    // The outline, over the edges of the title bar and content. It takes no clicks.
+    if root.drawn-shadow: Rectangle {
+        x: root.margin;
+        y: root.margin;
+        width: parent.width - 2 * root.margin;
+        height: parent.height - 2 * root.margin;
+        border-radius: root.radius;
+        border-width: Theme.outline-width;
+        border-color: Theme.crust-outline;
+    }
+}

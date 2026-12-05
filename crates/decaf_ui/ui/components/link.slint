@@ -1,0 +1,28 @@
+import { ActionFocus } from "action_focus.slint";
+import { Theme } from "../theme.slint";
+export component Link inherits Text {
+    in property <string> url;
+
+    text: root.url;
+    font-family: Theme.font-family;
+    color: touch.has-hover || focus.has-focus ? Theme.accent-hover : Theme.accent;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.url != "";
+    accessible-action-default => { if (root.url != "") { Platform.open-url(root.url); } }
+    forward-focus: focus;
+
+    focus := ActionFocus {
+        enabled: root.url != "";
+        activated => { Platform.open-url(root.url); }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+
+        clicked => {
+            if (root.url != "") { Platform.open-url(root.url); }
+        }
+    }
+}

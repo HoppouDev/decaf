@@ -1,4 +1,14 @@
 export global Catppuccin {
+    public pure function neutral-outline(shade: color, dark: bool, strength: float) -> color {
+        let lch = shade.to-oklch();
+        // Shift the sRGB gray of the same lightness, so outlines still read near black.
+        let linear = lch.lightness * lch.lightness * lch.lightness;
+        let gray = linear <= 0.0031308 ? 12.92 * linear : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055;
+        let shifted = clamp(gray + (dark ? 7 : -7) * strength / 255, 0, 1);
+        let shifted-linear = shifted <= 0.04045 ? shifted / 12.92 : Math.pow((shifted + 0.055) / 1.055, 2.4);
+        return oklch(Math.pow(shifted-linear, 1 / 3), lch.chroma, lch.hue, lch.alpha);
+    }
+
     // Generic generator function using linear interpolation (lerp)
     // The scale spans indices 0 to 38, one per 25-step shade from 25 to 975
     pure function generate-shade(i: float, start-l: float, end-l: float, start-c: float, end-c: float, hue: float) -> color {

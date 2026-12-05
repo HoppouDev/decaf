@@ -1,0 +1,42 @@
+import { Icon } from "@lucide";
+import { Theme } from "../theme.slint";
+
+// A Lucide icon drawn to stay sharp at the interface's small sizes. Its
+// paths are placed over the whole icon explicitly, as Slint versions differ
+// in how they size repeated elements by default.
+export component ThemeIcon inherits Rectangle {
+    in property <Icon> icon;
+    in property <length> size: Theme.icon-size;
+    in property <brush> stroke: Theme.text;
+    // Moves the drawing within the icon's box, to line an icon whose strokes
+    // fall between pixels up with the pixel grid.
+    in property <length> offset-x;
+    in property <length> offset-y;
+
+    // Lucide draws on a 24 unit grid with 2 unit strokes. Small icons get
+    // thinner strokes of a fixed width instead, which stay sharp.
+    property <length> stroke-width: self.size <= Theme.chevron-size ? 1.25px
+        : self.size <= Theme.icon-size ? 1.5px : self.size / 12;
+
+    pure function snap-pixel(value: length) -> length {
+        round(value / 1phx) * 1phx
+    }
+
+    width: self.size;
+    height: self.size;
+
+    for path in root.icon.paths: Path {
+        x: root.snap-pixel(root.absolute-position.x + root.offset-x + (root.width - self.width) / 2) - root.absolute-position.x;
+        y: root.snap-pixel(root.absolute-position.y + root.offset-y + (root.height - self.height) / 2) - root.absolute-position.y;
+        width: root.snap-pixel(root.width);
+        height: root.snap-pixel(root.height);
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: path.command;
+        stroke: root.stroke;
+        fill: path.has_fill ? root.stroke : transparent;
+        stroke-width: root.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+}

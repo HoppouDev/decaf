@@ -1,0 +1,50 @@
+import { IconSet } from "@lucide";
+import { PixelFrame } from "pixel_frame.slint";
+import { ThemeIcon } from "theme_icon.slint";
+import { Theme } from "../theme.slint";
+
+export enum InfoKind {
+    Info,
+    Warning,
+    Error,
+}
+
+// A message about something the user should know.
+export component InfoBox inherits Rectangle {
+    in property <InfoKind> kind: InfoKind.Info;
+    in property <string> text;
+
+    property <color> tone: root.kind == InfoKind.Error ? Theme.red
+        : root.kind == InfoKind.Warning ? Theme.yellow : Theme.blue;
+    property <color> foreground: Theme.dark ? root.tone : root.tone.mix(Theme.text, 0.44);
+
+    PixelFrame {
+        fill: root.tone.with-alpha(0.1);
+        outline: root.tone.with-alpha(0.3);
+    }
+
+    HorizontalLayout {
+        padding: Theme.group-padding;
+        spacing: Theme.control-gap;
+
+        VerticalLayout {
+            alignment: start;
+
+            ThemeIcon {
+                icon: root.kind == InfoKind.Error ? IconSet.CircleX
+                    : root.kind == InfoKind.Warning ? IconSet.TriangleAlert : IconSet.Info;
+                size: Theme.icon-size;
+                stroke: root.foreground;
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: root.foreground;
+            font-family: Theme.font-family;
+            font-size: Theme.font-size;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}

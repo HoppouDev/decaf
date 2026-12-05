@@ -1,0 +1,30 @@
+import { Theme } from "../theme.slint";
+import { PixelFrame } from "pixel_frame.slint";
+
+// The box of a checkbox, drawn for the control around it, which handles the pointer.
+export component CheckBox inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    in property <bool> hovered;
+
+    width: 14px;
+    height: 14px;
+    PixelFrame {
+        radius: Theme.small-radius;
+        fill: !root.enabled ? Theme.mantle
+            : root.checked ? (root.hovered ? Theme.accent-hover : Theme.accent)
+            : Theme.control-background(true, root.hovered);
+        outline: root.checked && root.enabled ? transparent : Theme.control-outline(root.enabled, root.hovered);
+        if root.checked: Path {
+            x: round((parent.width - self.width) / (2 * 1phx)) * 1phx;
+            y: round((parent.height - self.height) / (2 * 1phx)) * 1phx;
+            width: round(10px / 1phx) * 1phx;
+            height: self.width;
+            viewbox-width: 10;
+            viewbox-height: 10;
+            commands: "M 1.5 5.2 L 4 7.6 L 8.6 2.4";
+            stroke: root.enabled ? Theme.on-solid : Theme.overlay0;
+            stroke-width: 1.6px;
+        }
+    }
+}

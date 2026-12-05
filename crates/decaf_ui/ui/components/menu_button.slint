@@ -1,0 +1,114 @@
+import { ActionFocus } from "action_focus.slint";
+import { IconSet } from "@lucide";
+import { ThemeIcon } from "theme_icon.slint";
+import { PixelFrame } from "pixel_frame.slint";
+import { Hint, Theme } from "../theme.slint";
+import { MenuFrame, MenuItem, MenuSeparator, MenuToggle } from "menu.slint";
+
+// An entry of a menu of toggles, with an optional color swatch.
+export struct MenuToggleItem {
+    name: string,
+    color: color,
+    shown: bool,
+}
+
+// A pulldown menu for a panel's header, such as View or Select. With
+// `toggles` it lists entries that each show or hide what they name instead,
+// and stays open, so several can be changed in turn.
+export component MenuButton inherits Rectangle {
+    in property <string> text;
+    in property <[string]> items;
+    in property <[MenuToggleItem]> toggles;
+    in property <string> hint;
+    callback selected(int);
+    callback toggled(int);
+
+    // The narrowest a menu opens, so short headers still get readable entries.
+    property <length> menu-min-width: 170px;
+
+    pure function snap-pixel(value: length) -> length {
+        round(value / 1phx) * 1phx
+    }
+
+    width: content.preferred-width;
+    height: Theme.header-control-height;
+    PixelFrame {
+        fill: Theme.header-fill(touch.has-hover, touch.pressed);
+        outline: focus.has-focus ? Theme.accent : Theme.header-outline(touch.has-hover, touch.pressed);
+    }
+
+    content := HorizontalLayout {
+        padding-left: Theme.control-padding;
+        padding-right: Theme.control-gap;
+        spacing: Theme.control-gap;
+        Text {
+            text: root.text;
+            color: Theme.header-foreground(touch.has-hover);
+            font-family: Theme.font-family;
+            font-size: Theme.font-size;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            ThemeIcon {
+                icon: IconSet.ChevronDown;
+                size: Theme.chevron-size;
+                stroke: Theme.header-foreground(touch.has-hover);
+            }
+        }
+    }
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.items.length > 0 || root.toggles.length > 0;
+    accessible-action-default => { if (root.items.length > 0 || root.toggles.length > 0) { menu.show(); } }
+    forward-focus: focus;
+
+    focus := ActionFocus {
+        enabled: root.items.length > 0 || root.toggles.length > 0;
+        activated => { menu.show(); }
+    }
+
+    touch := TouchArea {
+        enabled: root.items.length > 0 || root.toggles.length > 0;
+        clicked => {
+            menu.show();
+        }
+        changed has-hover => {
+            if (self.has-hover && root.hint != "") {
+                Hint.text = root.hint;
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
+        }
+    }
+
+    menu := PopupWindow {
+        x: root.snap-pixel(root.absolute-position.x) - root.absolute-position.x;
+        y: root.snap-pixel(root.absolute-position.y + root.height + Theme.control-gap) - root.absolute-position.y;
+        width: root.snap-pixel(root.absolute-position.x + max(root.menu-min-width, root.width)) - root.snap-pixel(root.absolute-position.x);
+        close-policy: close-on-click-outside;
+
+        MenuFrame {
+            for item[index] in root.items: VerticalLayout {
+                if item == "": MenuSeparator { }
+                if item != "": MenuItem {
+                    text: item;
+                    clicked => {
+                        root.selected(index);
+                        menu.close();
+                    }
+                }
+            }
+            for toggle[index] in root.toggles: MenuToggle {
+                text: toggle.name;
+                swatch: toggle.color;
+                shown: toggle.shown;
+                toggled => {
+                    root.toggled(index);
+                }
+            }
+        }
+    }
+}

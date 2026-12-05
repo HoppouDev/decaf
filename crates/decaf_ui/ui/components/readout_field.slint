@@ -1,0 +1,39 @@
+import { Hint, Theme } from "../theme.slint";
+import { PixelFrame } from "pixel_frame.slint";
+
+// A value worked out from others, framed like a disabled number field, as
+// it cannot be edited.
+export component ReadoutField inherits Rectangle {
+    in property <float> value;
+    in property <int> decimals: 1;
+    in property <string> unit;
+    // What the value follows from, shown on hover.
+    in property <string> hint;
+
+    horizontal-stretch: 1;
+    height: Theme.row-height;
+
+    PixelFrame {
+        fill: Theme.control-background(false, false);
+        outline: Theme.control-outline(false, false);
+    }
+
+    Text {
+        text: root.value.to-fixed(root.decimals) + (root.unit == "" ? "" : " " + root.unit);
+        color: Theme.subtext0;
+        font-family: Theme.mono-font-family;
+        font-size: Theme.mono-font-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                Hint.text = root.hint;
+            } else if (!self.has-hover) {
+                Hint.text = "";
+            }
+        }
+    }
+}

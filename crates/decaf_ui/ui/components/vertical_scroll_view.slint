@@ -1,0 +1,153 @@
+import { Theme } from "../theme.slint";
+import { PixelFrame } from "pixel_frame.slint";
+
+export component VerticalScrollView inherits Rectangle {
+    in property <length> content-height;
+    in property <color> viewport-background: Theme.base;
+    in property <length> edge-fade-height: 12px;
+    in property <bool> reserve-scrollbar-gutter: true;
+
+    property <length> scroll-range: viewport.content-height - viewport.height;
+    // Room for the bar only while it shows. Its left inset overlaps the
+    // content's own `Theme.inset` padding, so the gap between them stays 4px.
+    property <length> gutter: bar.visible ? bar.width - Theme.inset : 0px;
+
+    min-height: 50px;
+    vertical-stretch: 1;
+    horizontal-stretch: 1;
+
+    pure function snap-pixel(value: length) -> length {
+        round(value / 1phx) * 1phx
+    }
+
+    public function scroll-to(offset: length) {
+        viewport.content-y = -clamp(offset, 0px, root.scroll-range);
+    }
+
+    // Set on change rather than bound: the content's height depends on the
+    // width the bar leaves it. It settles, as narrower content is only taller.
+    property <bool> overflowing;
+    init => { root.overflowing = root.scroll-range > 0px; }
+
+    changed scroll-range => {
+        root.overflowing = root.scroll-range > 0px;
+        if (-viewport.content-y > root.scroll-range) {
+            root.scroll-to(root.scroll-range);
+        }
+    }
+
+    PixelFrame {
+        x: 0px;
+        width: max(0px, root.width - root.gutter);
+        height: parent.height;
+        radius: 0px;
+        fill: root.viewport-background;
+    }
+
+    viewport := Flickable {
+        x: root.snap-pixel(root.absolute-position.x) - root.absolute-position.x;
+        y: root.snap-pixel(root.absolute-position.y) - root.absolute-position.y;
+        width: max(0px, root.snap-pixel(root.absolute-position.x + root.width - root.gutter) - root.absolute-position.x - self.x);
+        height: max(0px, root.snap-pixel(root.absolute-position.y + root.height) - root.absolute-position.y - self.y);
+        content-width: self.width;
+        content-height: max(self.height, root.content-height);
+        mouse-drag-pan-enabled: false;
+
+        @children
+    }
+
+    // Soften the edge only where more content is out of view.
+    Rectangle {
+        x: viewport.x;
+        y: viewport.y;
+        width: viewport.width;
+        height: clamp(-viewport.content-y, 0px, min(root.edge-fade-height, viewport.height));
+        background: @linear-gradient(180deg, root.viewport-background 0%, root.viewport-background.with-alpha(0) 100%);
+    }
+
+    Rectangle {
+        x: viewport.x;
+        y: viewport.y + viewport.height - self.height;
+        width: viewport.width;
+        height: clamp(root.scroll-range + viewport.content-y, 0px, min(root.edge-fade-height, viewport.height));
+        background: @linear-gradient(0deg, root.viewport-background 0%, root.viewport-background.with-alpha(0) 100%);
+    }
+
+    bar := Rectangle {
+        visible: root.reserve-scrollbar-gutter && root.overflowing;
+        x: parent.width - self.width;
+        y: viewport.y;
+        width: 8px + 2 * Theme.inset;
+        height: viewport.height;
+
+        accessible-role: slider;
+        accessible-label: "Vertical scroll position";
+        accessible-value: -viewport.content-y / 1px;
+        accessible-value-minimum: 0;
+        accessible-value-maximum: root.scroll-range / 1px;
+        accessible-action-increment => { root.scroll-to(-viewport.content-y + Theme.row-height); }
+        accessible-action-decrement => { root.scroll-to(-viewport.content-y - Theme.row-height); }
+        accessible-action-set-value(value) => {
+            if (value.is-float()) { root.scroll-to(value.to-float() * 1px); }
+        }
+        forward-focus: keys;
+
+        keys := FocusScope {
+            enabled: bar.visible;
+            key-pressed(event) => {
+                if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                    root.scroll-to(-viewport.content-y + (event.text == Key.UpArrow ? -Theme.row-height : Theme.row-height));
+                    return accept;
+                }
+                if (event.text == Key.PageUp || event.text == Key.PageDown) {
+                    root.scroll-to(-viewport.content-y + (event.text == Key.PageUp ? -viewport.height : viewport.height));
+                    return accept;
+                }
+                if (event.text == Key.Home || event.text == Key.End) {
+                    root.scroll-to(event.text == Key.Home ? 0px : root.scroll-range);
+                    return accept;
+                }
+                reject
+            }
+        }
+
+        thumb := PixelFrame {
+            property <length> travel: max(0px, parent.height - self.height - 2 * Theme.inset);
+            x: Theme.inset;
+            y: Theme.inset + (root.scroll-range > 0px ? self.travel * clamp(-viewport.content-y / root.scroll-range, 0, 1) : 0px);
+            width: parent.width - 2 * Theme.inset;
+            height: min(max(0px, parent.height - 2 * Theme.inset), max(20px, (parent.height - 2 * Theme.inset) * viewport.height / max(1phx, viewport.content-height)));
+            fill: touch.pressed || touch.has-hover ? Theme.surface2 : Theme.surface1;
+            outline: keys.has-focus ? Theme.accent
+                : touch.pressed || touch.has-hover ? Theme.surface2-outline : Theme.surface1-outline;
+        }
+
+        touch := TouchArea {
+            property <bool> dragging;
+            property <length> grab-offset;
+
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    keys.focus();
+                    self.dragging = self.mouse-y >= thumb.y && self.mouse-y < thumb.y + thumb.height;
+                    self.grab-offset = self.mouse-y - thumb.y;
+                    if (!self.dragging) {
+                        root.scroll-to(-viewport.content-y + (self.mouse-y < thumb.y ? -viewport.height : viewport.height));
+                    }
+                }
+            }
+            moved => {
+                if (self.pressed && self.dragging && thumb.travel > 0px) {
+                    root.scroll-to((self.mouse-y - self.grab-offset - Theme.inset) / thumb.travel * root.scroll-range);
+                }
+            }
+            scroll-event(event) => {
+                if (event.delta-y != 0px) {
+                    root.scroll-to(-viewport.content-y - event.delta-y);
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+}

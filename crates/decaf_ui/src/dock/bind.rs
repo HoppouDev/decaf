@@ -145,6 +145,7 @@ macro_rules! bind_dock {
 			row: DockTile,
 			size: (f32, f32),
 			palette: ThemePalette,
+			density: f32,
 		) {
 			let key = row.key.to_string();
 			let window = match <$window>::new() {
@@ -160,6 +161,7 @@ macro_rules! bind_dock {
 			$crate::bind_frame!(window);
 			let theme = window.global::<Theme>();
 			theme.set_palette(palette);
+			theme.set_density(density);
 			let frame = window.global::<Frame>();
 			let margin = 2.0 * frame.get_shadow_margin();
 			let title_bar = theme.get_title_bar_height();
@@ -242,13 +244,14 @@ macro_rules! bind_dock {
 				row.height * api.get_span_y() - api.get_gap(),
 			);
 			let palette = ui.global::<Theme>().get_palette();
+			let density = ui.global::<Theme>().get_density();
 			if !d.undock(i as usize) {
 				return;
 			}
 			// A window opened within a callback is not mapped yet.
 			let (d, windows) = (d.clone(), windows.clone());
 			$crate::dock::__slint::Timer::single_shot(std::time::Duration::ZERO, move || {
-				open(d, windows, row, size, palette);
+				open(d, windows, row, size, palette, density);
 			});
 		});
 		main

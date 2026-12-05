@@ -141,9 +141,9 @@ fn show_about(
 		*about = Some(window);
 	}
 	let window = about.as_ref().expect("made above");
-	window
-		.global::<Theme>()
-		.set_palette(ui.global::<Theme>().get_palette());
+	let (theme, own) = (ui.global::<Theme>(), window.global::<Theme>());
+	own.set_palette(theme.get_palette());
+	own.set_density(theme.get_density());
 	window.show()
 }
 

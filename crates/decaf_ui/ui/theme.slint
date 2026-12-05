@@ -85,27 +85,38 @@ export global Theme {
     out property <color> subtext1-outline: self.neutral-outline(self.subtext1);
     out property <color> text-outline: self.neutral-outline(self.text);
 
-    in property <length> row-height: 28px;
-    in property <length> header-height: 30px;
-    in property <length> title-bar-height: 30px;
+    // How much room the interface takes: 1 is compact, for tools full of
+    // panels; above 1 is roomier, for ordinary apps (1.25 suits most). Every
+    // size and space below scales with it, rounded to whole pixels so edges
+    // stay sharp. Text, icons, outlines and corner radii keep their size.
+    in property <float> density: 1;
+
+    // A size set for a density of 1, scaled to the current one.
+    public pure function scaled(size: length) -> length {
+        round(size / 1px * self.density) * 1px
+    }
+
+    in property <length> row-height: self.scaled(28px);
+    in property <length> header-height: self.scaled(30px);
+    in property <length> title-bar-height: self.scaled(30px);
     in property <length> window-radius: 8px;
-    in property <length> header-control-height: 24px;
-    in property <length> inset: 4px;
-    in property <length> control-gap: 4px;
-    in property <length> control-padding: 8px;
-    in property <length> control-spacing: 4px;
-    in property <length> group-padding: 8px;
-    in property <length> label-spacing: 8px;
-    in property <length> list-padding: 4px;
-    in property <length> list-gap: 4px;
-    in property <length> list-spacing: 4px;
+    in property <length> header-control-height: self.scaled(24px);
+    in property <length> inset: self.scaled(4px);
+    in property <length> control-gap: self.scaled(4px);
+    in property <length> control-padding: self.scaled(8px);
+    in property <length> control-spacing: self.scaled(4px);
+    in property <length> group-padding: self.scaled(8px);
+    in property <length> label-spacing: self.scaled(8px);
+    in property <length> list-padding: self.scaled(4px);
+    in property <length> list-gap: self.scaled(4px);
+    in property <length> list-spacing: self.scaled(4px);
     in property <length> radius: 4px;
     in property <length> small-radius: 3px;
     in property <length> icon-size: 16px;
     in property <length> chevron-size: 14px;
     in property <length> outline-width: 1px;
-    in property <length> slider-track-width: 6px;
-    in property <length> slider-thumb-size: 14px;
+    in property <length> slider-track-width: self.scaled(6px);
+    in property <length> slider-thumb-size: self.scaled(14px);
     in property <string> font-family: "IBM Plex Sans";
     in property <length> font-size: 13px;
     in property <length> small-font-size: 12px;

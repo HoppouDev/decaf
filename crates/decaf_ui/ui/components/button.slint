@@ -37,9 +37,9 @@ export component Button inherits Rectangle {
         : root.variant == ButtonVariant.link ? Theme.accent : Theme.text;
 
     min-width: root.square ? max(root.height, content.preferred-width) : content.preferred-width;
-    height: root.size == ButtonSize.xs || root.size == ButtonSize.icon-xs ? 20px
-        : root.size == ButtonSize.sm || root.size == ButtonSize.icon-sm ? 24px
-        : root.size == ButtonSize.lg || root.size == ButtonSize.icon-lg ? 36px
+    height: root.size == ButtonSize.xs || root.size == ButtonSize.icon-xs ? Theme.scaled(20px)
+        : root.size == ButtonSize.sm || root.size == ButtonSize.icon-sm ? Theme.header-control-height
+        : root.size == ButtonSize.lg || root.size == ButtonSize.icon-lg ? Theme.scaled(36px)
         : Theme.row-height;
     PixelFrame {
         fill: !root.enabled ? Theme.mantle

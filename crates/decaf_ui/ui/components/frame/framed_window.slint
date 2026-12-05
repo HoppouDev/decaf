@@ -32,17 +32,23 @@ export component FramedWindow inherits Window {
     callback title-button-clicked(id: string);
     in property <[TitleSegments]> title-segments;
     callback title-segment-selected(id: string, index: int);
+    // A dialog, such as an about window: only a close button, no title, a
+    // fixed size, and base throughout so its title bar is part of the content.
+    in property <bool> dialog;
 
     property <bool> mac: Platform.os == OperatingSystemType.macos;
     property <bool> floating: !Frame.maximized && !Frame.fullscreen;
     property <length> margin: Frame.shadow-margin;
     property <bool> drawn-shadow: root.floating && root.margin > 0;
     property <length> radius: root.drawn-shadow ? Theme.window-radius : 0px;
+    // The outline covers the outermost pixel, so everything inside moves in by it.
+    property <length> edge: root.drawn-shadow ? Theme.outline-width : 0px;
+    property <color> surface: root.dialog ? Theme.base : Theme.crust;
 
     // macOS keeps the system's frame, made transparent over this one.
     no-frame: !root.mac;
     background: transparent;
-    resize-border-width: root.floating ? root.margin + Theme.inset : 0px;
+    resize-border-width: root.floating && !root.dialog ? root.margin + Theme.inset : 0px;
     default-font-family: Theme.font-family;
 
     // The window's shape, casting the shadow, under the title bar and content.
@@ -52,36 +58,39 @@ export component FramedWindow inherits Window {
         width: parent.width - 2 * root.margin;
         height: parent.height - 2 * root.margin;
         border-radius: root.radius;
-        background: Theme.crust;
+        background: root.surface;
         drop-shadow-blur: 14px;
         drop-shadow-offset-y: 3px;
-        drop-shadow-color: #00000090;
+        drop-shadow-color: Theme.dark ? #00000080 : #00000020;
     }
 
     VerticalLayout {
         padding: root.margin;
 
+        // A row of controls 4px from the top, with no gap below: the content's
+        // own 4px padding makes the gap under it the same as the one above.
         Rectangle {
-            height: Theme.title-bar-height;
-            background: Theme.crust;
+            height: root.edge + Theme.inset + Theme.header-control-height;
+            background: root.surface;
             border-top-left-radius: root.radius;
             border-top-right-radius: root.radius;
 
             WindowMoveArea {
                 // Under the buttons, which take their own clicks.
                 TouchArea {
-                    double-clicked => { Frame.toggle-maximized(); }
+                    double-clicked => { if (!root.dialog) { Frame.toggle-maximized(); } }
                 }
             }
 
             HorizontalLayout {
                 // Room for the system's buttons on macOS.
-                padding-left: root.mac ? 76px : Theme.group-padding;
-                padding-right: Theme.inset;
+                padding-left: root.mac ? 76px : root.edge + Theme.group-padding;
+                padding-right: root.edge + Theme.inset;
+                padding-top: root.edge + Theme.inset;
                 spacing: Theme.control-spacing;
 
                 Text {
-                    text: root.title;
+                    text: root.dialog ? "" : root.title;
                     color: Theme.subtext1;
                     font-weight: 600;
                     vertical-alignment: center;
@@ -103,7 +112,9 @@ export component FramedWindow inherits Window {
                     }
                 }
 
-                Rectangle { horizontal-stretch: 1; }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
 
                 if root.title-buttons.length > 0: VerticalLayout {
                     alignment: center;
@@ -126,14 +137,14 @@ export component FramedWindow inherits Window {
                     HorizontalLayout {
                         spacing: Theme.control-spacing;
 
-                        WindowButton {
+                        if !root.dialog: WindowButton {
                             icon: IconSet.Minus;
                             hint: "Minimize the window";
                             icon-offset-y: -0.5px;
                             clicked => { Frame.minimize(); }
                         }
 
-                        WindowButton {
+                        if !root.dialog: WindowButton {
                             icon: Frame.maximized ? IconSet.Minimize2 : IconSet.Maximize2;
                             hint: Frame.maximized ? "Restore the window" : "Maximize the window";
                             clicked => { Frame.toggle-maximized(); }
@@ -152,12 +163,15 @@ export component FramedWindow inherits Window {
 
         Rectangle {
             vertical-stretch: 1;
-            background: Theme.crust;
+            background: root.surface;
             border-bottom-left-radius: root.radius;
             border-bottom-right-radius: root.radius;
             clip: true;
 
             VerticalLayout {
+                padding-left: root.edge;
+                padding-right: root.edge;
+                padding-bottom: root.edge;
                 @children
             }
         }

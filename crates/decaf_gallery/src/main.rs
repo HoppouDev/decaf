@@ -1,4 +1,7 @@
+use std::cell::RefCell;
 use std::error::Error;
+use std::rc::Rc;
+use std::time::Duration;
 
 use catppuccin::{ColorName, Flavor, Oklch, PALETTE, Rgb};
 use decaf_palette::{RANGE, STEP, generate_shade, neutral_outline};
@@ -106,9 +109,42 @@ fn main() -> Result<(), Box<dyn Error>> {
 	ui.set_palettes(ModelRc::new(VecModel::from(palettes())));
 	let _dock = decaf_ui::bind_dock!(ui, GalleryPanelWindow);
 
+	// Made on first use and kept: closing it only hides it.
+	let about = Rc::new(RefCell::new(None::<AboutWindow>));
+	let weak = ui.as_weak();
+	ui.on_show_about(move || {
+		let (about, weak) = (about.clone(), weak.clone());
+		// A window opened within another window's callback is not mapped.
+		slint::Timer::single_shot(Duration::ZERO, move || {
+			let Some(ui) = weak.upgrade() else { return };
+			if let Err(error) = show_about(&about, &ui) {
+				eprintln!("Could not open the about window: {error}");
+			}
+		});
+	});
+
 	ui.run()?;
 
 	Ok(())
+}
+
+/// Shows the about window in the main window's palette, making it the first time.
+fn show_about(
+	about: &RefCell<Option<AboutWindow>>,
+	ui: &MainWindow,
+) -> Result<(), slint::PlatformError> {
+	let mut about = about.borrow_mut();
+	if about.is_none() {
+		let window = AboutWindow::new()?;
+		decaf_ui::bind_frame!(window);
+		window.set_version(env!("CARGO_PKG_VERSION").into());
+		*about = Some(window);
+	}
+	let window = about.as_ref().expect("made above");
+	window
+		.global::<Theme>()
+		.set_palette(ui.global::<Theme>().get_palette());
+	window.show()
 }
 
 #[cfg(test)]

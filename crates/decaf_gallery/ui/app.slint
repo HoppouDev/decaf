@@ -7,6 +7,7 @@ import { GalleryPanels, GalleryPanelWindow } from "dock_demo.slint";
 // Re-exported so the Rust side can bind the dock and frame, and open panel windows.
 export * from "@decaf/rust.slint";
 export { GalleryPanelWindow }
+export { AboutWindow } from "about.slint";
 import { Palette } from "std-widgets.slint";
 
 export struct PaletteRamp {
@@ -77,18 +78,12 @@ export component MainWindow inherits FramedWindow {
 
     changed palette-index => { root.apply-palette(); }
 
+    // Opens the about window, from the help button.
+    callback show-about();
+
     // The app's own title bar buttons.
-    title-buttons: [
-        { id: "dock", icon: IconSet.LayoutGrid, hint: "Show the dock", checked: root.page == 2 },
-        { id: "palette", icon: IconSet.Palette, hint: "Next palette" },
-    ];
-    title-button-clicked(id) => {
-        if (id == "dock") {
-            root.page = root.page == 2 ? 0 : 2;
-        } else if (id == "palette" && root.palettes.length > 0) {
-            root.palette-index = mod(root.palette-index + 1, root.palettes.length);
-        }
-    }
+    title-buttons: [{ id: "help", icon: IconSet.CircleQuestionMark, hint: "About Decaf Gallery" }];
+    title-button-clicked(id) => { if (id == "help") { root.show-about(); } }
     // Catppuccin's flavors, in the order the Rust side lists them.
     title-segments: [
         { id: "palette", options: ["Latte", "Frappé", "Macchiato", "Mocha"], current-index: root.palette-index },

@@ -1,0 +1,89 @@
+import {
+    FramedWindow,
+    IconSet,
+    Link,
+    ThemeIcon,
+} from "@decaf/components.slint";
+import { Theme } from "@decaf/theme.slint";
+
+// The gallery's about window, opened by its help button: decaf's mark, name
+// and version, what it is, and where it lives.
+export component AboutWindow inherits FramedWindow {
+    in property <string> version;
+
+    title: "About Decaf Gallery";
+    dialog: true;
+
+    VerticalLayout {
+        // As wide as the text, which wraps within it.
+        min-width: 320px;
+        max-width: 320px;
+        // The title bar already leaves room above.
+        padding-left: 2 * Theme.group-padding;
+        padding-right: 2 * Theme.group-padding;
+        padding-bottom: 2 * Theme.group-padding;
+        spacing: 2 * Theme.group-padding;
+
+        // The mark, the name and the version, close together.
+        VerticalLayout {
+            spacing: Theme.control-gap;
+
+            HorizontalLayout {
+                alignment: center;
+                padding-bottom: Theme.control-gap;
+
+                Rectangle {
+                    width: 96px;
+                    height: 96px;
+                    border-radius: 20px;
+                    background: Theme.accent;
+
+                    ThemeIcon {
+                        icon: IconSet.Coffee;
+                        size: 56px;
+                        stroke: Theme.on-solid;
+                    }
+                }
+            }
+
+            Text {
+                text: "Decaf Gallery";
+                color: Theme.text;
+                font-size: 16px;
+                font-weight: 600;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "Version " + root.version;
+                color: Theme.overlay1;
+                horizontal-alignment: center;
+                font-family: Theme.mono-font-family;
+                font-size: Theme.small-font-size;
+            }
+        }
+
+        Text {
+            text: "Modern Slint components colored with Catppuccin.";
+            color: Theme.subtext0;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+
+        // The repository, set apart below a line.
+        VerticalLayout {
+            spacing: 2 * Theme.group-padding;
+
+            Rectangle {
+                height: Theme.outline-width;
+                background: Theme.base-outline;
+            }
+
+            Link {
+                url: "https://github.com/HoppouDev/decaf";
+                horizontal-alignment: center;
+                font-size: Theme.small-font-size;
+            }
+        }
+    }
+}
